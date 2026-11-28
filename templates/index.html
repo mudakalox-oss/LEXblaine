@@ -68,6 +68,15 @@ button{cursor:pointer}
 .chip small{font-size:9px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.65;position:absolute;right:8px;top:4px}
 .chip[aria-checked="true"]{background:var(--c-fill);color:var(--c-ink);border-color:var(--c-border-on,var(--c-fill));box-shadow:0 6px 22px -8px var(--c-glow)}
 .chip[aria-checked="true"] .pip{background:var(--c-ink)}
+.chips{margin-top:8px}.chips[hidden]{display:none}
+.structbtn{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.structbtn .pip{width:10px;height:10px;border-radius:50%;background:var(--c-fill,var(--muted));flex:none;box-shadow:0 0 10px -1px var(--c-fill,transparent)}
+.structbtn .sname{flex:none}.structbtn .sname small{font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.65;margin-left:8px}
+.structbtn .sfull{flex:1;min-width:0;font-weight:400;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.structbtn .chev{width:18px;height:18px;flex:none;margin-left:auto;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s}
+.structbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.structbtn[aria-expanded="true"],.structbtn:focus-visible{border-color:var(--accent);outline:none}
+.structbtn.nudge{animation:nudge .45s}
 .chips.nudge{animation:nudge .45s}
 @keyframes nudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .struct-info{margin:12px 2px 0;font-size:12.5px;color:var(--muted);min-height:19px}
@@ -184,7 +193,7 @@ html[data-theme="glass"] .submit,html[data-theme="glass"] .segmented button,html
 .verify.inference{border-color:color-mix(in srgb,var(--accent) 45%,transparent);color:var(--text)}
 .verify .vi.inf{color:var(--accent-text)}
 .prompt{position:relative}
-.sug{position:absolute;left:0;right:0;z-index:30;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.sug{margin-top:8px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:0 12px 32px rgba(0,0,0,.35)}
 .sug[hidden]{display:none}
 .sug button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:13.5px;line-height:1.35;padding:10px 14px;cursor:pointer}
 .sug button:last-child{border-bottom:0}
@@ -254,6 +263,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   .panel{padding:14px;border-radius:18px}
   .opts{grid-template-columns:1fr;gap:12px}
   .chips{grid-template-columns:repeat(2,1fr)}
+  .structbtn .sfull{display:none}
   .chip:last-child:nth-child(odd){grid-column:1/-1}
   .submit-row{flex-direction:column-reverse;align-items:stretch}
   .submit{width:100%;padding:14px}
@@ -283,7 +293,11 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
 
   <main class="panel">
     <div class="label" id="structLabel">Выберите структуру</div>
-    <div class="chips" id="chips" role="radiogroup" aria-labelledby="structLabel"></div>
+    <button type="button" id="structBtn" class="structbtn" aria-expanded="false" aria-controls="chips">
+      <span class="pip" id="structPip"></span><span class="sname" id="structName">Выберите структуру</span><span class="sfull" id="structFull"></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="chips" id="chips" role="radiogroup" aria-labelledby="structLabel" hidden></div>
     <div class="struct-info" id="structInfo">Поиск идёт только по документам выбранной структуры.</div>
 
     <details class="more">
@@ -365,11 +379,12 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     {id:'lspd',        name:'LSPD',        fill:'#4fc3f7', ink:'#04202e', text:'#6fd3ff', line:'#2a6580', bg:'#111a20', accent:'#4fc3f7'},
     {id:'fib',         name:'FIB',         fill:'#3d6bff', ink:'#ffffff', text:'#7b9cff', line:'#2f4aa8', bg:'#12162a', accent:'#5b83ff'},
     {id:'lssd',        name:'LSSD',        fill:'#ffae1a', ink:'#2a1a00', text:'#ffbf47', line:'#7a5510', bg:'#1d1809', accent:'#ffae1a'},
+    {id:'saspa',       name:'SASPA',       fill:'#9b5cf6', ink:'#ffffff', text:'#c3a1ff', line:'#5b3a99', bg:'#1a1226', accent:'#a974ff'},
     {id:'usss',        name:'USSS',        fill:'#e5484d', ink:'#ffffff', text:'#ff7a7e', line:'#7d2a2d', bg:'#1d1112', accent:'#ef5a5f'},
     {id:'advokatura',  name:'Адвокатура',  fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true},
     {id:'prokuratura', name:'Прокуратура', fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true}
   ];
-  const ACCENT_INK = {sang:'#06210b', lspd:'#04202e', fib:'#ffffff', lssd:'#2a1a00', usss:'#ffffff', advokatura:'#101114', prokuratura:'#101114'};
+  const ACCENT_INK = {sang:'#06210b', lspd:'#04202e', fib:'#ffffff', lssd:'#2a1a00', usss:'#ffffff', advokatura:'#101114', prokuratura:'#101114', saspa:'#ffffff'};
 
   let mode = 'auto', detail = 'concise', current = '';
   let _lastMode = 'auto';
@@ -389,6 +404,21 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   const byId = id => STRUCTURES.find(s => s.id === id);
 
+  // ---------- вкладка структуры: показывает выбранную, по нажатию раскрывает список ----------
+  let serverLoaded = false;
+  function isSoon(id){ const i = serverInfo[id]; return i ? i.ready === false : serverLoaded; }
+  function setOpen(open){ $('chips').hidden = !open; $('structBtn').setAttribute('aria-expanded', String(open)); }
+  function updateStructBtn(){
+    const s = byId(current), btn = $('structBtn'), name = $('structName');
+    name.replaceChildren();
+    if (!s){ name.textContent = 'Выберите структуру'; $('structFull').textContent = ''; btn.style.removeProperty('--c-fill'); return; }
+    btn.style.setProperty('--c-fill', s.blackFill ? '#f2f3f6' : s.fill);
+    name.appendChild(document.createTextNode(s.name));
+    if (isSoon(s.id)) name.appendChild(el('small', '', 'скоро'));
+    $('structFull').textContent = (serverInfo[s.id] && serverInfo[s.id].full_name) || '';
+  }
+  $('structBtn').addEventListener('click', () => setOpen($('chips').hidden));
+
   // ---------- вкладки структур ----------
   function renderChips(){
     const box = $('chips'); box.replaceChildren();
@@ -401,7 +431,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       b.style.setProperty('--c-glow', s.blackFill ? '#ffffff55' : s.fill);
       if (s.blackFill) b.style.setProperty('--c-border-on', '#f2f3f6');
       b.appendChild(el('span', 'pip')); b.appendChild(el('span', '', s.name));
-      if (serverInfo[s.id] && serverInfo[s.id].ready === false) b.appendChild(el('small', '', 'скоро'));
+      if (isSoon(s.id)) b.appendChild(el('small', '', 'скоро'));
       b.addEventListener('click', () => select(s.id));
       box.appendChild(b);
     });
@@ -433,7 +463,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (current !== id) resetDialog();
     current = id; store.set('lex_structure', id);
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
-    applyAccent(byId(id)); updateInfo();
+    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false);
     $('hint').textContent = 'Ctrl + Enter — отправить'; $('hint').classList.remove('warn');
   }
 
@@ -598,7 +628,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       const r = await fetch('/api/structures'); if (!r.ok) return;
       const data = await r.json();
       (data.structures || []).forEach(s => { serverInfo[s.id] = s; });
-      renderChips(); updateInfo();
+      serverLoaded = true; renderChips(); updateInfo(); updateStructBtn();
     } catch(_) { /* без сети остаются вкладки по умолчанию */ }
   }
 
@@ -626,7 +656,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (!question) return;
     if (!current){
       $('hint').textContent = 'Сначала выберите структуру'; $('hint').classList.add('warn');
-      const box = $('chips'); box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
+      setOpen(true); const box = $('structBtn'); box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
       box.scrollIntoView({behavior:'smooth', block:'center'});
       return;
     }
@@ -692,7 +722,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   $('question').addEventListener('input', () => {
     clearTimeout(sugTimer);
     const text = $('question').value.trim();
-    if (text.length < 2 || text.length > 80 || text.includes('\n')) { sugHide(); return; }
+    if (text.length < 2 || text.length > 40 || text.split(/\s+/).length > 4 || text.includes('\n')) { sugHide(); return; }
     sugTimer = setTimeout(async () => {
       const seq = ++sugSeq;
       try {
@@ -720,7 +750,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (!(await loadMe())) return;
     const saved = store.get('lex_structure');
     if (byId(saved) && (!allowed || allowed.includes(saved))) current = saved;
-    renderChips(); applyAccent(byId(current)); updateInfo();
+    renderChips(); applyAccent(byId(current)); updateInfo(); updateStructBtn();
     checkStatus(); loadStructures(); checkLawUpdates();
   })();
 })();
