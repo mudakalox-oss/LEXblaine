@@ -938,19 +938,24 @@ def _word_match(token: str, word: str) -> bool:
     return word.startswith(token[:max(4, len(token) - 2)])
 
 
-def suggest_for(query: str, chunks: list[dict[str, Any]], allowed_docs: frozenset[str] | None, limit: int = 6) -> list[dict[str, str]]:
+_SUGGEST_STOP = {"что", "как", "где", "это", "под", "за", "по", "на", "про", "ли", "или", "и", "в", "с", "к", "о", "об",
+                 "статья", "статьей", "статье", "статью", "статьи", "ст", "такое", "значит", "будет", "если"}
+
+
+def suggest_for(query: str, chunks: list[dict[str, Any]], allowed_docs: frozenset[str] | None, limit: int = 5) -> list[dict[str, str]]:
     text = norm(query)
-    if len(text) < 2:
+    # Подсказки только для коротких запросов: номер статьи или 1-3 слова. Длинная фраза — это уже вопрос, а не поиск по заголовку.
+    if len(text) < 2 or len(text) > 40 or len(text.split()) > 4:
         return []
     items = _suggest_items(chunks)
     if allowed_docs is not None:
         items = [i for i in items if i["kind"] == "card" or str(i.get("doc") or "").lower() in allowed_docs]
     scored: list[tuple[float, dict[str, Any]]] = []
-    num = re.match(r"^(?:статья|ст\.?)?\s*(\d{1,3}(?:\.\d{0,3}){0,2})\s*([а-яa-z]{0,6})$", text)
-    num_rev = re.match(r"^([а-яa-z]{2,6})\s*,?\s*(?:статья|ст\.?)?\s*(\d{1,3}(?:\.\d{0,3}){0,2})$", text)
-    if num or num_rev:
-        prefix = (num or num_rev).group(1 if num else 2)
-        code_part = norm((num or num_rev).group(2 if num else 1))
+    num_match = re.search(r"(?<![\d.])(\d{1,3}(?:\.\d{0,3}){0,2})(?![\d])", text)
+    if num_match and num_match.group(1).strip("."):
+        prefix = num_match.group(1)
+        rest = [t for t in re.findall(r"[а-яa-z]+", (text[:num_match.start()] + " " + text[num_match.end():])) if t not in _SUGGEST_STOP]
+        code_part = rest[0] if rest else ""
         for item in items:
             if item["kind"] != "article" or not item["article"].startswith(prefix):
                 continue
@@ -959,19 +964,17 @@ def suggest_for(query: str, chunks: list[dict[str, Any]], allowed_docs: frozense
             exact = item["article"] == prefix.rstrip(".")
             scored.append(((2.0 if exact else 1.0) - len(item["article"]) / 100, item))
     else:
-        tokens = [t for t in re.findall(r"[а-яa-z0-9]+", text) if len(t) >= 2]
+        tokens = [t for t in re.findall(r"[а-яa-z0-9]+", text) if len(t) >= 4 and t not in _SUGGEST_STOP]
         if not tokens:
             return []
         for item in items:
             words = item["words"]
             total = 0.0
-            for position, token in enumerate(tokens):
+            for token in tokens:
                 hit = next((n for n, w in enumerate(words) if _word_match(token, w)), None)
-                if hit is None:
-                    if position == len(tokens) - 1:   # слово, которое человек печатает сейчас, должно совпасть
-                        total = -1.0
-                        break
-                    continue                           # лишние слова вроде «как», «за» не мешают
+                if hit is None:   # каждое слово запроса обязано найтись в заголовке
+                    total = -1.0
+                    break
                 total += 1.0 - hit * 0.05
             if total > 0:
                 scored.append((total + (0.3 if item["kind"] == "article" else 0.0) - len(words) * 0.01, item))
