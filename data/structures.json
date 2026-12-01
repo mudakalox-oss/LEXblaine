@@ -16,7 +16,13 @@
     "konstitysiya",
     "etn_k",
     "goss_taina",
-    "mitingi"
+    "mitingi",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "sud_sistema",
+    "precedenty",
+    "tyurmy"
    ],
    "own": [
     "zakon_o_ng",
@@ -61,7 +67,13 @@
     "konstitysiya",
     "etn_k",
     "goss_taina",
-    "mitingi"
+    "mitingi",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "sud_sistema",
+    "precedenty",
+    "tyurmy"
    ],
    "own": [
     "zakon_o_lspd",
@@ -105,7 +117,13 @@
     "konstitysiya",
     "etn_k",
     "goss_taina",
-    "mitingi"
+    "mitingi",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "sud_sistema",
+    "precedenty",
+    "tyurmy"
    ],
    "own": [
     "zakon_o_fib",
@@ -148,7 +166,13 @@
     "konstitysiya",
     "etn_k",
     "goss_taina",
-    "mitingi"
+    "mitingi",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "sud_sistema",
+    "precedenty",
+    "tyurmy"
    ],
    "own": [
     "zakon_o_lssd",
