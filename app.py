@@ -871,17 +871,18 @@ def run_golden() -> dict[str, Any]:
         total += 1
         question = str(case["q"])
         top_n = int(case.get("top", 3))
-        _, allowed = resolve_structure(str(case.get("structure", ""))) if case.get("structure") else (None, None)
+        _s_obj, allowed = resolve_structure(str(case.get("structure", ""))) if case.get("structure") else (None, None)
+        boost_map = {d: STRUCTURE_BOOST for d in (structure_boost_docs(question, _s_obj) or ())}
         try:
             standalone = heuristic_standalone(question, [])
             if case.get("advice"):
                 # Режим «варианты»: ту же выдачу, что уходит ИИ (поиск шире + опорные нормы из карточек).
                 structure_obj = resolve_structure(str(case["structure"]))[0] if case.get("structure") else None
-                found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed)
+                found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost_map or None)
                 cards = select_cards(standalone) if load_knowledge() else None
                 found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
             else:
-                found, _req = search_chunks(standalone, chunks, limit=max(8, top_n), allowed_docs=allowed)
+                found, _req = search_chunks(standalone, chunks, limit=max(8, top_n), allowed_docs=allowed, boost_docs=boost_map or None)
         except Exception as exc:
             failed.append({"q": question, "expect": case["expect"], "got": [f"ошибка {type(exc).__name__}"]})
             continue
@@ -1481,6 +1482,7 @@ def load_structures() -> dict[str, dict[str, Any]]:
                 "name": str(entry.get("name") or sid.upper()),
                 "full_name": str(entry.get("full_name") or ""),
                 "docs": docs,
+                "always_boost": bool(entry.get("always_boost")),
                 "own": [str(d).strip().lower() for d in entry.get("own", []) if str(d).strip()],
                 "power_refs": [r for r in entry.get("power_refs", []) if isinstance(r, dict) and r.get("doc")],
                 "aliases": [str(a).strip() for a in entry.get("aliases", []) if str(a).strip()],
@@ -2626,7 +2628,7 @@ def search_chunks(
 
 
 STRUCTURE_BOOST = float(os.getenv("LEX_STRUCTURE_BOOST", "30"))
-STRUCTURE_BOOST_SKIP_RE = re.compile(r"сколько\s+дадут|наказан|срок\b|сроки|штраф|статья\s+за|что\s+будет|посад|тюрьм|уголовн|взятк|получит")
+STRUCTURE_BOOST_SKIP_RE = re.compile(r"сколько\s+дадут|наказан|срок\b|сроки|штраф|статья\s+за|что\s+будет|посад|взятк|получит")
 
 
 def structure_boost_docs(question: str, structure: dict[str, Any] | None) -> frozenset[str] | None:
@@ -2637,6 +2639,8 @@ def structure_boost_docs(question: str, structure: dict[str, Any] | None) -> fro
     text = norm(question)
     names = [norm(a) for a in structure.get("aliases", [])] + [norm(structure.get("name", ""))]
     mentioned = any(n and re.search(r"(?<![а-яa-z0-9])" + re.escape(n), text) for n in names) or "устав" in text
+    # Структуры без своих силовых норм (Прокуратура, Адвокатура, Лицензер): выбранная структура уже говорит сама за себя.
+    mentioned = mentioned or bool(structure.get("always_boost"))
     # Вопрос о наказании за деяние (взятка, превышение скорости) относится к общим кодексам, а не к уставу.
     if STRUCTURE_BOOST_SKIP_RE.search(text) and "устав" not in text:
         return None
@@ -2695,6 +2699,23 @@ ADVICE_PATTERNS = [
 def is_advice_question(question: str) -> bool:
     text = norm(question)
     return any(pattern.search(text) for pattern in ADVICE_PATTERNS)
+
+
+# Вопросы «на какие законы ссылаться / на каком основании»: нужен перечень норм по теме, а не одна статья.
+CITE_PATTERNS = [
+    re.compile(r"\bна\s+(?:какие|какой|каких|какую|какое)\s+(?:закон\w*|стат\w+|норм\w*|документ\w*|кодекс\w*|акт\w*)\b"),
+    re.compile(r"\bна\s+что\s+(?:я\s+)?(?:могу|можно|должен|мог|стоит)\s+(?:ссыла\w+|опира\w+)"),
+    re.compile(r"\bссыла\w+|\bссылк\w+|\bопира\w+\s+на\b"),
+    re.compile(r"\b(?:какие|какими|какой)\s+(?:закон\w*|стат\w+|норм\w*|документ\w*)\s+(?:примен\w+|регулир\w+|относ\w+|подход\w+|действ\w+|руковод\w+|использ\w+|пользо\w+|нужн\w+|важн\w+)"),
+    re.compile(r"\bна\s+каком\s+основани\w+"),
+    re.compile(r"\b(?:обоснуй|обоснуйте|обоснова\w+)\b"),
+    re.compile(r"\b(?:перечисли|перечислите|назови|назовите)\b.{0,40}\b(?:закон\w*|стат\w+|норм\w*|основани\w+)"),
+]
+
+
+def is_cite_question(question: str) -> bool:
+    text = norm(question)
+    return any(pattern.search(text) for pattern in CITE_PATTERNS)
 
 
 # ------------------------------------------------------------
@@ -2804,7 +2825,7 @@ PLANNER_MODE = os.getenv("LEX_PLANNER", "auto")          # auto | always | off
 PLANNER_TIMEOUT = float(os.getenv("LEX_PLANNER_TIMEOUT", "6"))
 PLANNER_STRONG_SCORE = float(os.getenv("LEX_PLANNER_SCORE", "45"))
 PLANNER_DOC_BOOST = float(os.getenv("LEX_PLANNER_DOC_BOOST", "18"))
-PLANNER_INTENTS = {"article", "penalty", "procedure", "power", "definition", "comparison", "advice", "other"}
+PLANNER_INTENTS = {"article", "penalty", "procedure", "power", "definition", "comparison", "advice", "cite", "other"}
 REASONING_INTENTS = {"power", "procedure", "comparison"}
 
 
@@ -2878,7 +2899,9 @@ def plan_question_llm(
         "power: «может ли / вправе ли / имеет ли право / кто уполномочен»; procedure: «как / в каком порядке / что делать»; "
         "penalty: «что будет / сколько / какое наказание»; comparison: сравнение или разница; definition: «что такое»; "
         "advice: «предложи варианты / как можно / как лучше / способы» (игрок просит идеи, а не конкретную норму; "
-        "для таких вопросов queries должны покрывать основания, порядок, полномочия и запреты по теме);\n"
+        "для таких вопросов queries должны покрывать основания, порядок, полномочия и запреты по теме); "
+        "cite: «на какие законы или статьи ссылаться / на каком основании / какие нормы применимы» (игрок просит перечень норм по действию, "
+        "например по задержанию: queries про основания, порядок, права задержанного и полномочия структуры);\n"
         "subject: кто действует (например «сотрудник FIB», «гражданин») или пустая строка;\n"
         "action: что делает или хочет сделать, одной фразой;\n"
         "queries: 3–4 коротких поисковых формулировки теми словами, какими это названо в законах и уставах "
@@ -3352,8 +3375,9 @@ async def api_ask(payload: AskRequest, request: Request):
     pure_lookup = bool(article_hint) and is_pure_article_lookup(search_question)
     power_question = is_power_question(search_question) and not article_hint
     advice_question = is_advice_question(search_question) and not article_hint
-    if advice_question:
-        result_limit = 10   # варианты складываются из нескольких норм: окно поиска шире
+    cite_question = is_cite_question(search_question) and not article_hint and not advice_question
+    if advice_question or cite_question:
+        result_limit = 10   # варианты и перечни норм складываются из нескольких статей: окно поиска шире
         power_question = True
     boost_map: dict[str, float] = {d: STRUCTURE_BOOST for d in (structure_boost_docs(search_question, structure) or ())}
     results, article_request = search_chunks(
@@ -3365,7 +3389,7 @@ async def api_ask(payload: AskRequest, request: Request):
     plan = None
     plan_ms = 0
     top_score = float(results[0].get("score", 0) or 0) if results else 0.0
-    if should_plan(bool(history), power_question or advice_question, top_score, pure_lookup):
+    if should_plan(bool(history), power_question or advice_question or cite_question, top_score, pure_lookup):
         plan_started = time.perf_counter()
         doc_names = {
             str(law["doc_id"]).lower(): str(law.get("document") or law.get("title") or law["doc_id"])
@@ -3400,7 +3424,9 @@ async def api_ask(payload: AskRequest, request: Request):
             results = merged
         if plan["intent"] == "advice" and not article_request:
             advice_question = True
-        if (plan["intent"] in REASONING_INTENTS or advice_question) and not article_request:
+        if plan["intent"] == "cite" and not article_request and not advice_question:
+            cite_question = True
+        if (plan["intent"] in REASONING_INTENTS or advice_question or cite_question) and not article_request:
             power_question = True
     if power_question and mode == "auto":
         effective_mode = "deep"  # выводу из нескольких норм нужна модель посильнее и больше текста
@@ -3433,7 +3459,7 @@ async def api_ask(payload: AskRequest, request: Request):
     cards: list[dict[str, Any]] | None = []
     if power_question:
         cards = select_cards(search_question, (plan or {}).get("cards")) if load_knowledge() else None
-        results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question)
+        results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question or cite_question)
     hints = cards_hint(cards or [])
     search_ms = int((time.perf_counter() - search_started) * 1000)
     _ANALYTICS["requests"] += 1
@@ -3458,7 +3484,7 @@ async def api_ask(payload: AskRequest, request: Request):
         answer, ai_error = await asyncio.to_thread(
             groq_answer, question, results, detail, effective_mode, selected_model, role, structure_name, power_question,
             hints, (search_question if search_question != question else ""), history_text(history),
-            extra_rules, advice_question,
+            extra_rules, advice_question, cite_question,
         )
     record_timing("groq", time.perf_counter() - groq_started)
     groq_ms = int((time.perf_counter() - groq_started) * 1000)
@@ -3481,7 +3507,7 @@ async def api_ask(payload: AskRequest, request: Request):
             second, second_error = await asyncio.to_thread(
                 groq_answer, question, ordered, detail, effective_mode, selected_model, role, structure_name, True,
                 hints, (search_question if search_question != question else ""), history_text(history), recheck_rules,
-                advice_question,
+                advice_question, cite_question,
             )
             results = ordered
             if second and not DENIAL_RE.search(second):
@@ -3536,7 +3562,7 @@ async def api_ask(payload: AskRequest, request: Request):
             verification = verify_answer(
                 answer, results, question=question,
                 deterministic=deterministic or bool(ai_error), article_issues=unverified,
-                reasoning=power_question, advice=advice_question)
+                reasoning=power_question, advice=advice_question or cite_question)
         except Exception as exc:  # сверка не должна ломать ответ
             print(f"LEX_VERIFY_ERROR {type(exc).__name__}: {str(exc)[:200]}")
         extra_warning = warning_text(verification) if verification else ""
@@ -3774,6 +3800,7 @@ def groq_answer(
     dialog: str = "",
     extra_rules: str = "",
     advice: bool = False,
+    cite: bool = False,
 ) -> tuple[str | None, str | None]:
     """Возвращает (ответ, код_ошибки). При успехе код_ошибки = None."""
     api_key = os.getenv("GROQ_API_KEY")
@@ -3783,7 +3810,7 @@ def groq_answer(
     context_parts = []
     total_chars = 0
     focus_terms = retrieval_terms(standalone or question)
-    for source in sources[:(12 if advice else 8)]:
+    for source in sources[:(12 if (advice or cite) else 8)]:
         source_text = focus_excerpt(str(source.get("text", "")), focus_terms, 2500 if (mode == "deep" or reasoning) else 900)
         title = str(source.get("heading") or source.get("title") or "Источник")
         document = str(source.get("document") or "")
@@ -3837,6 +3864,21 @@ def groq_answer(
             "Если вопрос состоит из нескольких частей (факт из ситуации и то, о чём спрашивают), дай в «Выводе» отдельное короткое "
             "предложение на каждую часть и не смешивай их: для каждой скажи, подтверждено ли это нормой прямо. "
         )
+    if cite and not advice:
+        format_rules = (
+            "ФОРМАТ ОТВЕТА для вопроса «на какие законы и статьи можно ссылаться» (строго, без вступления), три блока:\n"
+            "• Нормы: пронумерованный перечень из 3–7 пунктов, сгруппированный по роли нормы. Каждый пункт: «N. Ст. X, документ (часть) — "
+            "что именно даёт: основание, порядок, права задержанного или полномочие структуры». Сначала основания (когда действие допустимо), "
+            "затем порядок (как его проводить), затем права и обязанности (зачитывание прав, звонок, адвокат), затем полномочия самой структуры "
+            "пользователя (её закон или устав).\n"
+            "• Как сослаться: одна-две фразы, которыми можно ответить адвокату или суду, только на названные выше статьи.\n"
+            "• Оговорка: «Какие именно основания применимы, зависит от ситуации (…)» и что уточнить (например, за какое правонарушение "
+            "задержан человек). Если часть вопроса закон не покрывает, скажи об этом.\n"
+            "Правила. Перечисляй только нормы из источников и только те, что действительно относятся к действию из вопроса. "
+            "Не пиши «в базе не указано», если источники по теме есть: дай то, что нашлось. Не придумывай номера статей, части и пункты. "
+            "Не смешивай нормы разных документов под одной ссылкой. Если ситуация не описана, дай общий перечень норм по теме и скажи, "
+            "что к нему добавить по конкретному нарушению. "
+        )
     if advice:
         format_rules = (
             "ФОРМАТ ОТВЕТА для вопроса «предложи варианты / как можно» (строго, без вступления), три блока:\n"
@@ -3860,6 +3902,8 @@ def groq_answer(
         length_rules = (
             ("Объём: «Варианты» до 5 пунктов по 1–2 предложения, «Ограничения» до 3 коротких пунктов, «Оговорка» 1 предложение. Всего 130–220 слов. "
              if advice else
+             "Объём: «Нормы» до 7 коротких пунктов, «Как сослаться» 1–2 предложения, «Оговорка» 1 предложение. Всего 140–230 слов. "
+             if cite else
              "Объём: «Вывод» 1 предложение, «Основания» до 3 коротких пунктов, «Оговорка» 1 предложение. Всего 70–130 слов. ")
             if reasoning else
             "Объём: «Суть» 1–2 предложения, «Закон» одна строка, «Детали» 1–3 коротких предложения. Всего 40–90 слов. "
@@ -3903,7 +3947,7 @@ def groq_answer(
         ],
         "temperature": 0.1,
         # Лимит с запасом: у gpt-oss «рассуждения» тоже расходуют токены, при 180 ответ мог приходить пустым.
-        "max_tokens": 1400 if (detail == "detailed" or advice) else 700,
+        "max_tokens": 1400 if (detail == "detailed" or advice or cite) else 700,
     }
     _apply_model(payload, model or (GROQ_FAST_MODEL if mode == "fast" else GROQ_DEEP_MODEL))
 
