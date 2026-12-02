@@ -382,9 +382,10 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     {id:'saspa',       name:'SASPA',       fill:'#9b5cf6', ink:'#ffffff', text:'#c3a1ff', line:'#5b3a99', bg:'#1a1226', accent:'#a974ff'},
     {id:'usss',        name:'USSS',        fill:'#e5484d', ink:'#ffffff', text:'#ff7a7e', line:'#7d2a2d', bg:'#1d1112', accent:'#ef5a5f'},
     {id:'advokatura',  name:'Адвокатура',  fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true},
-    {id:'prokuratura', name:'Прокуратура', fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true}
+    {id:'prokuratura', name:'Прокуратура', fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true},
+    {id:'licenser',    name:'Лицензер',    fill:'#000000', ink:'#ffffff', text:'#f2f3f6', line:'#3b3f4a', bg:'#000000', accent:'#d9dce3', blackFill:true}
   ];
-  const ACCENT_INK = {sang:'#06210b', lspd:'#04202e', fib:'#ffffff', lssd:'#2a1a00', usss:'#ffffff', advokatura:'#101114', prokuratura:'#101114', saspa:'#ffffff'};
+  const ACCENT_INK = {sang:'#06210b', lspd:'#04202e', fib:'#ffffff', lssd:'#2a1a00', usss:'#ffffff', advokatura:'#101114', prokuratura:'#101114', licenser:'#101114', saspa:'#ffffff'};
 
   let mode = 'auto', detail = 'concise', current = '';
   let _lastMode = 'auto';
@@ -529,9 +530,17 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   setTheme(store.get('bcore_theme'));
 
   // ---------- копирование ответа ----------
+  function setAnswer(text){
+    const el = $('answer'); el.textContent = '';
+    String(text).split(/(\*\*[^*\n]+\*\*)/).forEach(part => {
+      const m = part.match(/^\*\*([^*\n]+)\*\*$/);
+      if (m) { const b = document.createElement('strong'); b.textContent = m[1]; el.appendChild(b); }
+      else el.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
+    });
+  }
   function buildCopyText(){
     if (!lastReply) return '';
-    const lines = [lastReply.answer.trim()];
+    const lines = [lastReply.answer.replace(/\*\*/g, '').trim()];
     const refs = [];
     lastSources.forEach(src => {
       const ref = [src.document || src.title, src.article ? 'ст. ' + src.article : ''].filter(Boolean).join(', ');
@@ -675,7 +684,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       if (response.status === 401) { location.href = '/login'; return; }
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
-      $('answer').textContent = data.answer || 'Ответ не получен.';
+      setAnswer(data.answer || 'Ответ не получен.');
       showUnderstanding(data.understanding); showVerification(data.verification);
       lastReply = {id: data.response_id, question, answer: data.answer || '', structure: current};
       lastSources = data.sources || []; $('copyBtn').hidden = false;
