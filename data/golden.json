@@ -523,5 +523,356 @@
   ],
   "top": 3,
   "structure": "lspd"
+ },
+ {
+  "q": "Адвокат меня спрашивает на какие законы я ссылался при задержании, назови на какие я могу ссылаться",
+  "expect": [
+   "ПК 15"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "Адвокат меня спрашивает на какие законы я ссылался при задержании, назови на какие я могу ссылаться",
+  "expect": [
+   "ПК 16"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "Адвокат меня спрашивает на какие законы я ссылался при задержании, назови на какие я могу ссылаться",
+  "expect": [
+   "ПК 17"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "Адвокат меня спрашивает на какие законы я ссылался при задержании, назови на какие я могу ссылаться",
+  "expect": [
+   "ПК 22"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "Адвокат меня спрашивает на какие законы я ссылался при задержании, назови на какие я могу ссылаться",
+  "expect": [
+   "zakon_o_lspd 16"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "На какие статьи ссылаться при обыске",
+  "expect": [
+   "ПК 4"
+  ],
+  "top": 12,
+  "advice": true,
+  "structure": "lspd"
+ },
+ {
+  "q": "Кто может освободить человека, незаконно арестованного не судом",
+  "expect": [
+   "zakon_o_prokuror 18"
+  ],
+  "top": 5,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли генеральный прокурор освободить из тюрьмы незаконно осуждённого",
+  "expect": [
+   "zakon_o_prokuror 18.1"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Что такое предписание прокурора об устранении нарушений",
+  "expect": [
+   "zakon_o_prokuror 20"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор отстранить сотрудника на время следствия",
+  "expect": [
+   "zakon_o_prokuror 23"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Кто такие специальные прокуроры",
+  "expect": [
+   "zakon_o_prokuror 24"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор назначить переаттестацию сотруднику",
+  "expect": [
+   "zakon_o_prokuror 25"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Прокурор должен предъявлять удостоверение гражданину",
+  "expect": [
+   "zakon_o_prokuror 11.1"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор возбудить уголовное дело",
+  "expect": [
+   "zakon_o_prokuror 15"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор забрать дело у другого ведомства",
+  "expect": [
+   "zakon_o_prokuror 16"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Когда прокурор может прекратить делопроизводство",
+  "expect": [
+   "zakon_o_prokuror 17"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Выступает ли прокурор в суде обвинителем",
+  "expect": [
+   "zakon_o_prokuror 28"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Куда подавать жалобу на действия сотрудника, прокурор рассматривает",
+  "expect": [
+   "zakon_o_prokuror 29"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор проверять государственные организации на знание закона",
+  "expect": [
+   "zakon_o_prokuror 30"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Прокурор курирует ФИБ",
+  "expect": [
+   "zakon_o_prokuror 44"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор вызвать должностное лицо на допрос",
+  "expect": [
+   "zakon_o_prokuror 14"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Может ли прокурор требовать документы у должностных лиц",
+  "expect": [
+   "zakon_o_prokuror 13"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Что такое адвокатская тайна",
+  "expect": [
+   "zakon_ob_advokature 5"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Может ли адвокат быть допрошен как свидетель",
+  "expect": [
+   "zakon_ob_advokature 5"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Что такое адвокатский запрос",
+  "expect": [
+   "zakon_ob_advokature 3.1"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Какие обязанности у адвоката",
+  "expect": [
+   "zakon_ob_advokature 4",
+   "ustav_advokatura None"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Что такое лицензия частного адвоката",
+  "expect": [
+   "zakon_ob_advokature 6"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Какие гарантии у адвоката при работе",
+  "expect": [
+   "zakon_ob_advokature 7"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Что такое коллегия адвокатов",
+  "expect": [
+   "zakon_ob_advokature 8",
+   "ustav_advokatura None"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Соглашение об оказании юридической помощи",
+  "expect": [
+   "zakon_ob_advokature 9"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Договор поручения адвокат",
+  "expect": [
+   "zakon_ob_advokature 10"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Полномочия адвоката в уголовном деле",
+  "expect": [
+   "zakon_ob_advokature 3"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Лицензия на оружие",
+  "expect": [
+   "reglament_licenzii 27"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Кто выдаёт лицензии",
+  "expect": [
+   "reglament_licenzii 3"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Когда аннулируют лицензию",
+  "expect": [
+   "reglament_licenzii 7"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Лицензия на адвокатскую деятельность",
+  "expect": [
+   "reglament_licenzii 30"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Проверка судимости при выдаче оружейной лицензии",
+  "expect": [
+   "reglament_licenzii 15"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Кто имеет право на получение лицензии",
+  "expect": [
+   "reglament_licenzii 1"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Как проходит экзамен на лицензию",
+  "expect": [
+   "reglament_licenzii 17"
+  ],
+  "top": 3,
+  "structure": "licenser"
+ },
+ {
+  "q": "Задачи Администрации Губернатора",
+  "expect": [
+   "polozhenie_gubernator 3"
+  ],
+  "top": 3
+ },
+ {
+  "q": "Что за кража",
+  "expect": [
+   "УК 10.1"
+  ],
+  "top": 3,
+  "structure": "prokuratura"
+ },
+ {
+  "q": "Наказание за мошенничество",
+  "expect": [
+   "УК 10.2"
+  ],
+  "top": 3,
+  "structure": "advokatura"
+ },
+ {
+  "q": "Наказание за мошенничество",
+  "expect": [
+   "УК 10.2"
+  ],
+  "top": 3,
+  "structure": "licenser"
  }
 ]

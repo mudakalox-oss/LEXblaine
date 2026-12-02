@@ -199,28 +199,308 @@
    ]
   },
   {
+   "id": "saspa",
+   "name": "SASPA",
+   "full_name": "Академия полиции штата Сан-Андреас",
+   "docs": []
+  },
+  {
    "id": "usss",
    "name": "USSS",
    "full_name": "Секретная Служба США в штате Сан-Андреас",
-   "docs": []
+   "docs": [
+    "zakon_o_usss",
+    "ustav_usss",
+    "zakon_oryjie",
+    "yk",
+    "pk",
+    "koap",
+    "konstitysiya",
+    "etn_k",
+    "goss_taina",
+    "tk",
+    "dk",
+    "mitingi",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "sud_sistema",
+    "precedenty",
+    "tyurmy",
+    "terror",
+    "extremizm"
+   ],
+   "own": [
+    "zakon_o_usss",
+    "ustav_usss"
+   ],
+   "power_refs": [
+    {
+     "doc": "zakon_o_usss",
+     "article": "4"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "5"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "6"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "7"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "8"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "9"
+    },
+    {
+     "doc": "zakon_o_usss",
+     "article": "10"
+    }
+   ],
+   "aliases": [
+    "usss",
+    "секретн служб",
+    "секретная служба",
+    "секретной службы",
+    "агент секретной службы"
+   ]
   },
   {
    "id": "advokatura",
    "name": "Адвокатура",
    "full_name": "Адвокатура штата Сан-Андреас",
-   "docs": []
+   "docs": [
+    "zakon_ob_advokature",
+    "ustav_advokatura",
+    "yk",
+    "pk",
+    "koap",
+    "konstitysiya",
+    "etn_k",
+    "goss_taina",
+    "dk",
+    "gk",
+    "tk",
+    "sud_sistema",
+    "precedenty",
+    "ordera",
+    "ord",
+    "zakon_neprikos",
+    "obrashcheniya",
+    "tyurmy",
+    "pravitelstvo",
+    "reglament_licenzii"
+   ],
+   "own": [
+    "zakon_ob_advokature",
+    "ustav_advokatura"
+   ],
+   "power_refs": [
+    {
+     "doc": "zakon_ob_advokature",
+     "article": "3"
+    },
+    {
+     "doc": "zakon_ob_advokature",
+     "article": "3.1"
+    },
+    {
+     "doc": "zakon_ob_advokature",
+     "article": "4"
+    },
+    {
+     "doc": "zakon_ob_advokature",
+     "article": "5"
+    },
+    {
+     "doc": "zakon_ob_advokature",
+     "article": "7"
+    }
+   ],
+   "aliases": [
+    "адвокат",
+    "адвокатур",
+    "коллегия адвокатов",
+    "коллегии адвокатов",
+    "защитник"
+   ],
+   "always_boost": true
   },
   {
    "id": "prokuratura",
    "name": "Прокуратура",
    "full_name": "Офис Генерального прокурора штата Сан-Андреас",
-   "docs": []
+   "docs": [
+    "arenda",
+    "chp",
+    "dk",
+    "etn_k",
+    "extremizm",
+    "gk",
+    "goss_taina",
+    "koap",
+    "konstitysiya",
+    "mitingi",
+    "nagrady",
+    "obrashcheniya",
+    "ohota",
+    "ord",
+    "ordera",
+    "partii",
+    "pensii",
+    "pk",
+    "polozhenie_gubernator",
+    "pravitelstvo",
+    "precedenty",
+    "predprinimatelstvo",
+    "reglament_licenzii",
+    "rybolovstvo",
+    "senat",
+    "smi",
+    "snb",
+    "sud_sistema",
+    "terror",
+    "tk",
+    "tyurmy",
+    "ustav_advokatura",
+    "ustav_fib",
+    "ustav_kaznachejstvo",
+    "ustav_lspd",
+    "ustav_lssd",
+    "ustav_sang",
+    "ustav_tyurmy",
+    "ustav_usss",
+    "vk",
+    "yk",
+    "zakon_neprikos",
+    "zakon_o_ems",
+    "zakon_o_fib",
+    "zakon_o_lspd",
+    "zakon_o_lssd",
+    "zakon_o_ng",
+    "zakon_o_prokuror",
+    "zakon_o_usss",
+    "zakon_ob_advokature",
+    "zakon_oryjie",
+    "zhivotnye"
+   ],
+   "own": [
+    "zakon_o_prokuror"
+   ],
+   "power_refs": [
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "5"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "13"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "14"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "15"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "16"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "20"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "27"
+    },
+    {
+     "doc": "zakon_o_prokuror",
+     "article": "28"
+    }
+   ],
+   "aliases": [
+    "прокуратур",
+    "прокурор",
+    "генеральн прокурор",
+    "офис генерального прокурора",
+    "офис прокурор",
+    "прокурорск"
+   ],
+   "always_boost": true
   },
   {
-   "id": "saspa",
-   "name": "SASPA",
-   "full_name": "Академия полиции штата Сан-Андреас",
-   "docs": []
+   "id": "licenser",
+   "name": "Лицензер",
+   "full_name": "Выдача государственных лицензий (Государственное Казначейство)",
+   "docs": [
+    "reglament_licenzii",
+    "ustav_kaznachejstvo",
+    "yk",
+    "pk",
+    "koap",
+    "konstitysiya",
+    "etn_k",
+    "goss_taina",
+    "tk",
+    "dk",
+    "pravitelstvo",
+    "predprinimatelstvo",
+    "zakon_oryjie",
+    "ohota",
+    "rybolovstvo",
+    "arenda",
+    "vk",
+    "zhivotnye",
+    "zakon_ob_advokature"
+   ],
+   "own": [
+    "reglament_licenzii",
+    "ustav_kaznachejstvo"
+   ],
+   "power_refs": [
+    {
+     "doc": "reglament_licenzii",
+     "article": "1"
+    },
+    {
+     "doc": "reglament_licenzii",
+     "article": "3"
+    },
+    {
+     "doc": "reglament_licenzii",
+     "article": "6"
+    },
+    {
+     "doc": "reglament_licenzii",
+     "article": "7"
+    },
+    {
+     "doc": "reglament_licenzii",
+     "article": "8"
+    },
+    {
+     "doc": "reglament_licenzii",
+     "article": "14"
+    }
+   ],
+   "aliases": [
+    "лицензер",
+    "лицензи",
+    "казначейств",
+    "государственное казначейство",
+    "выдача лицензий"
+   ],
+   "always_boost": true
   }
  ]
 }
