@@ -874,5 +874,389 @@
   ],
   "top": 3,
   "structure": "licenser"
+ },
+ {
+  "q": "Как можно легко задефать задержанного?",
+  "expect": [
+   "ПК 22",
+   "ПК 17",
+   "zakon_ob_advokature 3"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Клиента задержали, на что мне опираться",
+  "expect": [
+   "ПК 22"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Я выношу требование или рекомендацию?",
+  "expect": [
+   "zakon_o_prokuror 46",
+   "zakon_o_prokuror 20"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Как проверить законность задержания",
+  "expect": [
+   "ПК 16",
+   "ПК 17"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Меня не пускают к клиенту в КПЗ",
+  "expect": [
+   "zakon_ob_advokature 3",
+   "ПК 22"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Сколько раз в сутки я могу встречаться с клиентом",
+  "expect": [
+   "zakon_ob_advokature 3"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Могут ли меня задержать на работе",
+  "expect": [
+   "zakon_ob_advokature 7"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Могут ли обыскать меня как адвоката",
+  "expect": [
+   "zakon_ob_advokature 7"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Мою лицензию аннулировали, что делать",
+  "expect": [
+   "zakon_ob_advokature 6",
+   "zakon_ob_advokature 7"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Сколько стоит налог на частного адвоката",
+  "expect": [
+   "zakon_ob_advokature 6"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Клиента допрашивают без меня",
+  "expect": [
+   "ПК 22",
+   "ПК 57"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как обжаловать задержание клиента",
+  "expect": [
+   "ПК 9",
+   "ПК 44",
+   "ПК 45"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Клиента арестовали без ордера",
+  "expect": [
+   "ПК 4",
+   "ordera 6",
+   "ПК 17"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я выйти под залог для клиента",
+  "expect": [
+   "ПК 34",
+   "КоАП 12.1"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Сколько времени на конфиденциальную беседу с задержанным",
+  "expect": [
+   "ПК 22"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как сделать адвокатский запрос",
+  "expect": [
+   "zakon_ob_advokature 3.1"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Обязан ли я показывать лицензию",
+  "expect": [
+   "zakon_ob_advokature 4"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Можно ли работать адвокатом и в полиции",
+  "expect": [
+   "zakon_ob_advokature 6"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как разморозить лицензию",
+  "expect": [
+   "zakon_ob_advokature 6"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Клиента задержали как госслужащего",
+  "expect": [
+   "ПК 19"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как освободить незаконно арестованного",
+  "expect": [
+   "zakon_o_prokuror 18",
+   "ПК 20"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Сотрудник нарушил закон при задержании, что я могу сделать",
+  "expect": [
+   "zakon_o_prokuror 20",
+   "zakon_o_prokuror 23",
+   "zakon_o_prokuror 46"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я проверять полицию",
+  "expect": [
+   "zakon_o_prokuror 27",
+   "zakon_o_prokuror 30"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Как принять дело к своему производству",
+  "expect": [
+   "zakon_o_prokuror 34",
+   "zakon_o_prokuror 16"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я требовать документы у сотрудника",
+  "expect": [
+   "zakon_o_prokuror 13"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Задержали госслужащего, должен ли я приехать",
+  "expect": [
+   "ПК 19"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Сколько у меня времени приехать на вызов",
+  "expect": [
+   "ПК 19"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Какой ордер я могу выдать",
+  "expect": [
+   "ordera 6",
+   "ПК 4"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я дать ордер на обыск гаража",
+  "expect": [
+   "ПК 4",
+   "ordera 6"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Как составить обвинительное заключение",
+  "expect": [
+   "zakon_o_prokuror 39",
+   "ПК 67.1"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я прекратить дело",
+  "expect": [
+   "zakon_o_prokuror 17"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Как аннулировать лицензию адвоката",
+  "expect": [
+   "zakon_ob_advokature 6",
+   "zakon_ob_advokature 7"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Как оформить досудебное соглашение",
+  "expect": [
+   "ПК 70",
+   "ПК 72"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Какие доказательства недопустимы",
+  "expect": [
+   "ПК 12"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
+ },
+ {
+  "q": "Можно ли задержать без ордера",
+  "expect": [
+   "ПК 16",
+   "ПК 17"
+  ],
+  "top": 12,
+  "structure": "lspd",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я работать по ДК",
+  "expect": [
+   "zakon_o_fib 9"
+  ],
+  "top": 12,
+  "structure": "fib",
+  "advice": true
+ },
+ {
+  "q": "Кого я охраняю",
+  "expect": [
+   "zakon_o_usss 4"
+  ],
+  "top": 12,
+  "structure": "usss",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я выдать лицензию человеку с судимостью",
+  "expect": [
+   "reglament_licenzii 8"
+  ],
+  "top": 12,
+  "structure": "licenser",
+  "advice": true
+ },
+ {
+  "q": "Что делать если человек провалил экзамен",
+  "expect": [
+   "reglament_licenzii 10",
+   "reglament_licenzii 24"
+  ],
+  "top": 12,
+  "structure": "licenser",
+  "advice": true
+ },
+ {
+  "q": "Сколько стоит экзамен",
+  "expect": [
+   "reglament_licenzii 16"
+  ],
+  "top": 12,
+  "structure": "licenser",
+  "advice": true
  }
 ]
