@@ -1287,5 +1287,35 @@
   "top": 12,
   "structure": "prokuratura",
   "advice": true
+ },
+ {
+  "q": "Если сотрудник не может ответить на мои вопросы, могу ли я выдать рекомендацию что бы отпустить задержанного?",
+  "expect": [
+   "ПК 20",
+   "ПК 45",
+   "zakon_o_prokuror 18"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как мне освободить клиента из КПЗ",
+  "expect": [
+   "ПК 20",
+   "ПК 34"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я отпустить задержанного",
+  "expect": [
+   "ПК 20"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
  }
 ]
