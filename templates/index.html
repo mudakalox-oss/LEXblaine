@@ -690,7 +690,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       lastSources = data.sources || []; $('copyBtn').hidden = false;
       $('fb').hidden = false;
       history.push({q: question, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
-      $('modeTag').textContent = s.name + ' · ' + (data.effective_mode || mode).toUpperCase() + (data.cached ? ' · КЭШ' : '');
+      $('modeTag').textContent = s.name + ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : '');
       const sources = data.sources || [];
       sources.forEach(src => $('sources').appendChild(renderSource(src)));
       $('sourcesTitle').hidden = !sources.length;
