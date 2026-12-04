@@ -1258,5 +1258,34 @@
   "top": 12,
   "structure": "licenser",
   "advice": true
+ },
+ {
+  "q": "На каком основании я могу находиться в ФТ",
+  "expect": [
+   "tyurmy 2",
+   "zakon_ob_advokature 3"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Как мне попасть в тюрьму к клиенту",
+  "expect": [
+   "tyurmy 2",
+   "zakon_ob_advokature 3"
+  ],
+  "top": 12,
+  "structure": "advokatura",
+  "advice": true
+ },
+ {
+  "q": "Могу ли я находиться на территории федеральной тюрьмы",
+  "expect": [
+   "tyurmy 2"
+  ],
+  "top": 12,
+  "structure": "prokuratura",
+  "advice": true
  }
 ]
