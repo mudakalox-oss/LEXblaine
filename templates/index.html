@@ -49,7 +49,7 @@ button{cursor:pointer}
 .news[hidden]{display:none}
 .news b{font-weight:700}
 .news button{flex:none;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:600}
-.head-actions{display:flex;align-items:center;gap:8px}
+.head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
 .iconbtn{display:grid;place-items:center;width:34px;height:34px;padding:0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);transition:border-color .15s,color .15s}
 .iconbtn:hover{border-color:var(--accent);color:var(--text)}
 .iconbtn[hidden]{display:none}
@@ -81,6 +81,16 @@ button{cursor:pointer}
 @keyframes nudge{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .struct-info{margin:12px 2px 0;font-size:12.5px;color:var(--muted);min-height:19px}
 .struct-info b{color:var(--text);font-weight:600}
+
+/* быстрые вопросы и поиск статей */
+.quick{margin-top:14px}.quick[hidden]{display:none}
+.quick-row{display:flex;flex-wrap:wrap;gap:8px}
+.quick-row button{padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:12.5px;line-height:1.3;text-align:left;max-width:100%}
+.quick-row button:active{transform:scale(.97)}
+.quick-row button.more-q{color:var(--muted);border-style:dashed}
+.artform{display:flex;gap:8px;margin-top:12px}
+.artform input{flex:1;min-width:0;border:1px solid var(--field-line);background:var(--field);color:var(--text);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px}
+.art-res{display:grid;gap:8px;margin-top:10px}
 
 /* настройки */
 details.more{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
@@ -299,6 +309,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     </button>
     <div class="chips" id="chips" role="radiogroup" aria-labelledby="structLabel" hidden></div>
     <div class="struct-info" id="structInfo">Поиск идёт только по документам выбранной структуры.</div>
+    <div class="quick" id="quick" hidden><div class="label">Быстрые вопросы</div><div class="quick-row" id="quickRow"></div></div>
 
     <details class="more">
       <summary>Настройки поиска</summary>
@@ -342,10 +353,20 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
         <button id="submitBtn" class="submit" type="submit">Найти ответ&nbsp;→</button>
       </div>
     </form>
+
+    <details class="more" id="artBox">
+      <summary>Поиск статьи (без ИИ)</summary>
+      <form id="artForm" class="artform">
+        <input id="artQ" maxlength="200" placeholder="Например: ст. 17 ПК, 5.13 УК, залог" autocomplete="off">
+        <button type="submit" class="fb-btn" id="artGo">Найти</button>
+      </form>
+      <div class="struct-info" id="artHint">Покажет текст статьи из базы. Вопросы ИИ не тратятся.</div>
+      <div class="art-res" id="artRes"></div>
+    </details>
   </main>
 
   <section id="result" class="result" aria-live="polite">
-    <div class="result-head"><h2>Результат</h2><div class="head-actions"><button type="button" class="fb-btn" id="copyBtn" hidden>Копировать</button><span id="modeTag" class="tag">AUTO</span></div></div>
+    <div class="result-head"><h2>Результат</h2><div class="head-actions"><button type="button" class="fb-btn" id="shortBtn" hidden>Короче</button><button type="button" class="fb-btn" id="longBtn" hidden>Подробнее</button><button type="button" class="fb-btn" id="copyBtn" hidden>Копировать</button><span id="modeTag" class="tag">AUTO</span></div></div>
     <div id="answer" class="answer"></div>
     <div id="verify" class="verify" hidden></div>
     <div id="understand" class="understand" hidden></div>
@@ -464,7 +485,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (current !== id) resetDialog();
     current = id; store.set('lex_structure', id);
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
-    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false);
+    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); quickExpanded = false; renderQuick();
     $('hint').textContent = 'Ctrl + Enter — отправить'; $('hint').classList.remove('warn');
   }
 
@@ -494,6 +515,15 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (u.intent && INTENTS[u.intent]) bits.push(INTENTS[u.intent]);
     if (u.subject) bits.push('кто: ' + u.subject);
     if (bits.length) box.appendChild(document.createTextNode(' (' + bits.join(', ') + ')'));
+    box.hidden = false;
+  }
+
+  function showTypos(fixes){
+    if (!Array.isArray(fixes) || !fixes.length) return;
+    const box = $('understand');
+    if (box.childNodes.length) box.appendChild(document.createElement('br'));
+    box.appendChild(el('b', '', 'Исправил опечатки: '));
+    box.appendChild(document.createTextNode(fixes.map(f => f[0] + ' → ' + f[1]).join(', ')));
     box.hidden = false;
   }
 
@@ -637,12 +667,12 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       const r = await fetch('/api/structures'); if (!r.ok) return;
       const data = await r.json();
       (data.structures || []).forEach(s => { serverInfo[s.id] = s; });
-      serverLoaded = true; renderChips(); updateInfo(); updateStructBtn();
+      serverLoaded = true; renderChips(); updateInfo(); updateStructBtn(); renderQuick();
     } catch(_) { /* без сети остаются вкладки по умолчанию */ }
   }
 
   // ---------- запрос ----------
-  function renderSource(source){
+  function renderSource(source, limit){
     const card = el('details', 'source');
     const sum = el('summary');
     sum.appendChild(el('div', 'source-title', source.title || 'Источник'));
@@ -650,7 +680,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     if (meta) sum.appendChild(el('div', 'source-meta', meta));
     card.appendChild(sum);
     const body = el('div', 'source-body');
-    body.appendChild(el('div', 'source-text', (source.text || '').slice(0, 1800)));
+    body.appendChild(el('div', 'source-text', (source.text || '').slice(0, limit || 1800)));
     if (source.url && /^https?:\/\//i.test(source.url)) {
       const link = el('a', '', 'Открыть источник'); link.href = source.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
       body.appendChild(link);
@@ -671,7 +701,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     }
     const s = byId(current);
     $('result').classList.add('show');
-    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; resetFeedback(); $('copyBtn').hidden = true;
+    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false);
     $('answer').textContent = 'Ищу в документах ' + s.name + '…';
     $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
     $('modeTag').textContent = s.name;
@@ -685,9 +715,9 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
       setAnswer(data.answer || 'Ответ не получен.');
-      showUnderstanding(data.understanding); showVerification(data.verification);
+      showUnderstanding(data.understanding); showTypos(data.typo_fixes); showVerification(data.verification);
       lastReply = {id: data.response_id, question, answer: data.answer || '', structure: current};
-      lastSources = data.sources || []; $('copyBtn').hidden = false;
+      lastSources = data.sources || []; $('copyBtn').hidden = false; sizeBtns(!data.deterministic && !!(data.sources || []).length);
       $('fb').hidden = false;
       history.push({q: question, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
       $('modeTag').textContent = s.name + ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : '');
@@ -706,6 +736,60 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   });
   $('question').addEventListener('keydown', event => {
     if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') $('askForm').requestSubmit();
+  });
+
+  // ---------- «Короче / Подробнее» ----------
+  function sizeBtns(show){
+    $('shortBtn').hidden = !(show && detail === 'detailed');
+    $('longBtn').hidden = !(show && detail !== 'detailed');
+  }
+  function resize(target){
+    if (!lastReply || $('submitBtn').disabled) return;
+    setDetail(target);
+    if (history.length && history[history.length - 1].q === lastReply.question) history.pop();  // тот же вопрос не должен считаться уточнением
+    $('question').value = lastReply.question;
+    $('askForm').requestSubmit();
+  }
+  $('shortBtn').addEventListener('click', () => resize('concise'));
+  $('longBtn').addEventListener('click', () => resize('detailed'));
+
+  // ---------- быстрые вопросы ----------
+  let quickExpanded = false;
+  function renderQuick(){
+    const box = $('quick'), row = $('quickRow'); row.replaceChildren();
+    const info = serverInfo[current] || {};
+    const items = (info.quick || []).filter(Boolean);
+    if (!current || !items.length) { box.hidden = true; return; }
+    const LIMIT = 4, shown = quickExpanded ? items : items.slice(0, LIMIT);
+    shown.forEach(text => {
+      const b = el('button', '', text); b.type = 'button';
+      b.addEventListener('click', () => { $('question').value = text; $('askForm').requestSubmit(); });
+      row.appendChild(b);
+    });
+    if (items.length > LIMIT) {
+      const more = el('button', 'more-q', quickExpanded ? 'Свернуть ▴' : 'Ещё ' + (items.length - LIMIT) + ' ▾'); more.type = 'button';
+      more.addEventListener('click', () => { quickExpanded = !quickExpanded; renderQuick(); });
+      row.appendChild(more);
+    }
+    box.hidden = false;
+  }
+
+  // ---------- поиск статьи без ИИ ----------
+  $('artForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const q = $('artQ').value.trim(); if (q.length < 2) return;
+    const hint = $('artHint'), res = $('artRes'); res.replaceChildren(); hint.textContent = 'Ищу…'; $('artGo').disabled = true;
+    try {
+      const r = await fetch('/api/article?q=' + encodeURIComponent(q) + (current ? '&structure=' + encodeURIComponent(current) : ''));
+      if (r.status === 401) { location.href = '/login'; return; }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Не удалось выполнить поиск.');
+      const list = data.results || [];
+      if (!list.length) { hint.textContent = 'Ничего не найдено. Попробуйте номер статьи («ст. 17 ПК») или другое слово.'; return; }
+      hint.textContent = data.article_request ? 'Найдено по номеру статьи:' : 'Найдено по словам (без ИИ), от самых подходящих:';
+      list.forEach((src, i) => { const card = renderSource(src, 4000); if (i === 0) card.open = true; res.appendChild(card); });
+    } catch (error) { hint.textContent = error.message || 'Ошибка поиска.'; }
+    finally { $('artGo').disabled = false; }
   });
 
   // ---------- подсказки при вводе ----------
