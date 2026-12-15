@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0d11" id="themeColor">
 <title>Bcore</title>
-<script>try{var t=localStorage.getItem('bcore_theme');document.documentElement.dataset.theme=(['neon','glass','light','matrix','sunset','gold'].indexOf(t)>=0)?t:'classic'}catch(e){document.documentElement.dataset.theme='classic'}</script>
+<script>window.__bcoreFonts=function(t){var f={paper:'PT+Serif:ital,wght@0,400;0,700;1,400',dossier:'PT+Mono&family=PT+Sans:wght@400;700',city:'Rubik:wght@400;500;600;700&family=Unbounded:wght@500;600;700'}[t];if(!f||document.getElementById('font-'+t))return;var l=document.createElement('link');l.rel='stylesheet';l.id='font-'+t;l.href='https://fonts.googleapis.com/css2?family='+f+'&display=swap';document.head.appendChild(l)};try{var t=localStorage.getItem('bcore_theme');t=(['neon','glass','light','matrix','sunset','gold','paper','dossier','city'].indexOf(t)>=0)?t:'classic';document.documentElement.dataset.theme=t;window.__bcoreFonts(t)}catch(e){document.documentElement.dataset.theme='classic'}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
@@ -281,6 +281,181 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   .brand-sub{display:none}
   .result{padding:15px}
 }
+
+/* ===== Раскладка: hero, карточки действий, две колонки (декабрь 2026) ===== */
+.shell{width:min(1180px,calc(100% - 28px))}
+html[data-theme="classic"]{--bg:#0d0e13;--panel:#15161d;--panel2:#1b1d26;--line:#262935}
+html[data-theme="classic"] body{background-image:none}
+.hero{display:flex;align-items:center;gap:20px;padding:26px 26px;border:1px solid var(--line);border-radius:var(--radius);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 9%,var(--panel)) 0%,var(--panel) 60%);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.hero-logo{width:64px;height:64px;flex:none}
+.hero-logo .hex{fill:color-mix(in srgb,var(--accent) 16%,transparent);stroke:var(--accent);stroke-width:3;stroke-linejoin:round}
+.hero-logo .b{fill:none;stroke:var(--text);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+.hero h1{margin:0;font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+.hero p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.hero-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hero-tags span{font-size:11.5px;font-weight:600;color:var(--soft);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.action{display:flex;align-items:center;gap:14px;text-align:left;padding:16px 18px;border-radius:var(--radius);border:1px solid var(--line);
+  background:var(--panel);color:var(--text);transition:border-color .15s,background .15s;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.action:hover,.action:focus-visible{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));outline:none}
+.act-ico{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:color-mix(in srgb,var(--accent) 14%,var(--panel2));color:var(--accent-text)}
+.act-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.act-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.act-txt b{font-size:15px;font-weight:700}
+.act-txt small{font-size:12.5px;color:var(--muted)}
+.act-arr{font-size:24px;line-height:1;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+.col-main{min-width:0}
+.col-side{display:grid;gap:12px;position:sticky;top:14px}
+.welcome{padding:16px 18px;margin-bottom:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.welcome h2{margin:0 0 4px;font-size:17px}
+.welcome p{margin:0;color:var(--muted);font-size:13.5px}
+.side-card{padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.side-card h3{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.info-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13px}
+.info-list li{display:flex;justify-content:space-between;gap:10px}
+.info-list span{color:var(--muted)}
+.info-list b{font-weight:600;text-align:right}
+.info-note{margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.45}
+.qd-list{display:grid;gap:6px}
+.qd{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.qd:hover,.qd:focus-visible{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));outline:none}
+.qd .qd-ab{display:grid;place-items:center;min-width:34px;height:30px;padding:0 4px;border-radius:8px;font-size:11px;font-weight:800;letter-spacing:.02em;
+  background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--accent-text)}
+.qd .qd-t{flex:1;min-width:0;display:flex;flex-direction:column}
+.qd .qd-t b{font-size:13.5px;font-weight:600}
+.qd .qd-t small{font-size:11px;color:var(--muted)}
+.qd .act-arr{font-size:20px}
+.result{margin-top:12px}
+.actions-flash{animation:flash 1s}
+@keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 2px var(--accent)}}
+/* просмотр документа */
+.docview{position:fixed;inset:0;z-index:50;display:flex;justify-content:center;align-items:stretch;padding:18px;background:rgba(5,6,10,.62)}
+.docview[hidden]{display:none}
+.dv-box{display:flex;flex-direction:column;width:min(900px,100%);max-height:100%;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg);overflow:hidden}
+.dv-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 10px;border-bottom:1px solid var(--line);background:var(--panel)}
+.dv-titles{flex:1;min-width:0}
+.dv-title{font-size:17px;font-weight:700}
+.dv-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.dv-search{padding:10px 18px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.dv-search input{width:100%;border:1px solid var(--field-line);background:var(--field);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;outline:none}
+.dv-search input:focus{border-color:var(--accent)}
+.dv-count{font-size:12px;color:var(--muted);margin-top:6px;min-height:16px}
+.dv-list{overflow:auto;padding:10px 12px 18px;-webkit-overflow-scrolling:touch}
+.dv-art{border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:0 0 6px}
+.dv-art summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:baseline;padding:11px 13px;user-select:none}
+.dv-art summary::-webkit-details-marker{display:none}
+.dv-art summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s;flex:none}
+.dv-art[open] summary::after{transform:rotate(180deg)}
+.dv-art .an{flex:none;font-weight:700;font-size:13.5px;color:var(--accent-text);white-space:nowrap}
+.dv-art .at{flex:1;min-width:0;font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dv-art.comm .an{color:var(--muted)}
+.dv-art .ab{padding:0 14px 14px;white-space:pre-wrap;font-size:14px;line-height:1.6;color:var(--soft);border-top:1px solid var(--line);padding-top:10px}
+.dv-art mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+.dv-empty{padding:24px;text-align:center;color:var(--muted)}
+body.dv-open{overflow:hidden}
+@media(max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .col-side{position:static}
+}
+@media(max-width:640px){
+  .hero{padding:18px;gap:14px}
+  .hero-logo{width:50px;height:50px}
+  .hero h1{font-size:27px}
+  .hero p{font-size:13.5px}
+  .actions{grid-template-columns:1fr;gap:8px;margin:10px 0}
+  .action{padding:13px 14px}
+  .docview{padding:0}
+  .dv-box{border-radius:0;border:0}
+  .dv-head{padding-top:max(14px,env(safe-area-inset-top))}
+}
+
+/* ===== Три новые темы (декабрь 2026): Бумага, Досье, Лос-Сантос ===== */
+/* Бумага: официальный документ, засечки, герб-водяной знак */
+html[data-theme="paper"]{
+  color-scheme:light;
+  --bg:#ebe4d3;--panel:#fbf8f0;--panel2:#f3eee1;--line:#d6cbb2;--text:#221d16;--muted:#6f6552;--red:#a3271e;--green:#2f7a4b;
+  --field:#fffdf7;--field-line:#cfc3a6;--ph:#9c917a;--dim:#8a7f69;--soft:#3a3228;--seg:#4a4133;--radius:4px;
+  --accent-text:#7a2030;--font:"PT Serif",Georgia,"Times New Roman",serif;
+}
+html[data-theme="paper"] body{background-color:#ebe4d3;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 600'%3E%3Cg fill='none' stroke='%237a2030' stroke-opacity='.075'%3E%3Ccircle cx='300' cy='300' r='280' stroke-width='6'/%3E%3Ccircle cx='300' cy='300' r='262' stroke-width='2'/%3E%3Ccircle cx='300' cy='300' r='190' stroke-width='3'/%3E%3Ccircle cx='300' cy='300' r='178' stroke-width='1.5'/%3E%3C/g%3E%3Cpath id='c' d='M300 300m-226 0a226 226 0 1 1 452 0a226 226 0 1 1-452 0' fill='none'/%3E%3Ctext font-family='Georgia,serif' font-size='34' letter-spacing='9' fill='%237a2030' fill-opacity='.08'%3E%3CtextPath href='%23c'%3ESTATE OF SAN ANDREAS %C2%B7 LEGAL CODE %C2%B7 1850 %C2%B7%3C/textPath%3E%3C/text%3E%3Cpolygon points='300,150 335,255 446,255 356,320 390,425 300,360 210,425 244,320 154,255 265,255' fill='%237a2030' fill-opacity='.06'/%3E%3C/svg%3E"),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .15 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat:no-repeat,repeat;background-position:right -120px top 140px,0 0;background-size:640px 640px,180px 180px;background-attachment:fixed,scroll}
+html[data-theme="paper"] .panel,html[data-theme="paper"] .result,html[data-theme="paper"] .hero,html[data-theme="paper"] .action,
+html[data-theme="paper"] .welcome,html[data-theme="paper"] .side-card{box-shadow:0 1px 0 #d6cbb2,0 10px 24px -20px rgba(60,40,10,.5)}
+html[data-theme="paper"] .hero{background:var(--panel);border-top:4px double #7a2030;justify-content:center;text-align:center;flex-direction:column;gap:8px}
+html[data-theme="paper"] .hero h1{font-variant:small-caps;letter-spacing:.12em;font-size:40px;font-weight:700}
+html[data-theme="paper"] .hero p{font-style:italic}
+html[data-theme="paper"] .hero-tags{justify-content:center}
+html[data-theme="paper"] .hero-tags span{border-radius:0;background:none;border:0;border-bottom:1px solid #cdbf9f;color:var(--muted)}
+html[data-theme="paper"] .brand-title,html[data-theme="paper"] .label,html[data-theme="paper"] .side-card h3{font-variant:small-caps;text-transform:none;letter-spacing:.1em;font-size:13px}
+html[data-theme="paper"] .top{border-bottom:1px solid #cdbf9f;margin-bottom:16px}
+html[data-theme="paper"] .act-ico,html[data-theme="paper"] .qd .qd-ab{border-radius:2px;background:none;border:1px solid #b9a988;color:#7a2030}
+html[data-theme="paper"] .submit{border-radius:2px;letter-spacing:.06em}
+html[data-theme="paper"] .question,html[data-theme="paper"] .dv-search input{border-radius:2px;background-image:repeating-linear-gradient(transparent 0 27px,#efe7d4 27px 28px);line-height:28px}
+html[data-theme="paper"] .dv-art,html[data-theme="paper"] .qd,html[data-theme="paper"] details.source{border-radius:2px}
+/* Досье: папка с делом на деревянном столе, шрифт пишущей машинки */
+html[data-theme="dossier"]{
+  color-scheme:light;
+  --bg:#2a2119;--panel:#eadcb6;--panel2:#e2d2a6;--line:#c4ad7a;--text:#2a2217;--muted:#6b5a3a;--red:#a3261e;--green:#3d6b2f;
+  --field:#f6eed6;--field-line:#bca46f;--ph:#97835c;--dim:#cbb88e;--soft:#3a2f20;--seg:#4a3c27;--radius:3px;
+  --accent-text:#9c231b;--font:"PT Sans","Segoe UI",Roboto,sans-serif;--mono:"PT Mono","Courier New",monospace;
+}
+html[data-theme="dossier"] body{background-color:#2a2119;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .45' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .03 0 0 0 0 .01 0 0 0 .35 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),linear-gradient(90deg,#2a2119,#33281e 50%,#2a2119)}
+html[data-theme="dossier"] .panel,html[data-theme="dossier"] .result,html[data-theme="dossier"] .hero,html[data-theme="dossier"] .action,
+html[data-theme="dossier"] .welcome,html[data-theme="dossier"] .side-card,html[data-theme="dossier"] .dv-art{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .3 0 0 0 0 .1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");box-shadow:0 14px 26px -16px rgba(0,0,0,.7)}
+html[data-theme="dossier"] .top{color:#efe3c4}
+html[data-theme="dossier"] .brand-sub,html[data-theme="dossier"] .status,html[data-theme="dossier"] .footer{color:#bfa97c}
+html[data-theme="dossier"] .brand-title,html[data-theme="dossier"] .hero h1,html[data-theme="dossier"] .label,html[data-theme="dossier"] .side-card h3,
+html[data-theme="dossier"] .welcome h2,html[data-theme="dossier"] .result-head h2,html[data-theme="dossier"] .dv-title,html[data-theme="dossier"] .dv-art .an,
+html[data-theme="dossier"] .submit,html[data-theme="dossier"] .act-txt b{font-family:var(--mono)}
+html[data-theme="dossier"] .hero{position:relative;margin-top:26px;border-radius:0 6px 6px 6px;background-color:var(--panel)}
+html[data-theme="dossier"] .hero::before{content:"ДЕЛО № SA-2026";position:absolute;left:-1px;top:-25px;padding:3px 16px;font:600 12px var(--mono);letter-spacing:.08em;
+  background:#d8c58f;border:1px solid var(--line);border-bottom:0;border-radius:6px 6px 0 0;color:#4a3c27}
+html[data-theme="dossier"] .hero h1{text-transform:uppercase;letter-spacing:.14em;font-size:32px}
+html[data-theme="dossier"] .hero-tags span{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;background:none;color:#9c231b;border:2px solid #9c231b;border-radius:3px;transform:rotate(-2deg);opacity:.85}
+html[data-theme="dossier"] .hero-tags span:nth-child(2){transform:rotate(1.5deg)}
+html[data-theme="dossier"] .hero-logo .hex{fill:none;stroke:#9c231b}
+html[data-theme="dossier"] .act-ico,html[data-theme="dossier"] .qd .qd-ab{border-radius:2px;background:#f6eed6;border:1px solid var(--line);color:#9c231b}
+html[data-theme="dossier"] .side-card h3{display:inline-block;background:#f6eed6;padding:2px 10px;border:1px dashed #b39a64;transform:rotate(-1deg)}
+html[data-theme="dossier"] .submit{border-radius:2px;text-transform:uppercase;letter-spacing:.1em}
+html[data-theme="dossier"] .question{font-family:var(--mono);font-size:14px}
+html[data-theme="dossier"] .answer{font-family:var(--mono);font-size:13.5px}
+html[data-theme="dossier"] .dv-box{background:#2a2119}
+html[data-theme="dossier"] .dv-art .ab{font-family:var(--mono);font-size:13px}
+/* Лос-Сантос: ночной город и пальмы, тёплый янтарный акцент */
+html[data-theme="city"]{
+  --bg:#0f1320;--panel:#151a28;--panel2:#1b2132;--line:#283047;--text:#eef1f7;--muted:#97a0b6;
+  --field:#10141f;--field-line:#2e3750;--ph:#6c7590;--dim:#6c7590;--soft:#d6dbe7;--seg:#cdd3e1;--radius:14px;
+  --font:"Rubik","Segoe UI",Roboto,sans-serif;--display:"Unbounded","Rubik",sans-serif;
+}
+html[data-theme="city"] body{background-color:#0f1320;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 320' preserveAspectRatio='xMidYMax slice'%3E%3Cg fill='%23090c15'%3E%3Crect x='0' y='212' width='58' height='108'/%3E%3Crect x='62' y='107' width='57' height='213'/%3E%3Crect x='121' y='152' width='83' height='168'/%3E%3Crect x='208' y='113' width='47' height='207'/%3E%3Crect x='257' y='193' width='78' height='127'/%3E%3Crect x='338' y='229' width='63' height='91'/%3E%3Crect x='407' y='196' width='93' height='124'/%3E%3Crect x='504' y='184' width='94' height='136'/%3E%3Crect x='604' y='184' width='96' height='136'/%3E%3Crect x='704' y='92' width='57' height='228'/%3E%3Crect x='764' y='113' width='47' height='207'/%3E%3Crect x='811' y='90' width='92' height='230'/%3E%3Crect x='907' y='198' width='73' height='122'/%3E%3Crect x='981' y='227' width='53' height='93'/%3E%3Crect x='1034' y='187' width='55' height='133'/%3E%3Crect x='1095' y='250' width='40' height='70'/%3E%3Crect x='1135' y='232' width='44' height='88'/%3E%3Crect x='1183' y='110' width='53' height='210'/%3E%3Crect x='1238' y='203' width='50' height='117'/%3E%3Crect x='1294' y='228' width='65' height='92'/%3E%3Crect x='1361' y='250' width='57' height='70'/%3E%3Crect x='1424' y='217' width='69' height='103'/%3E%3Crect x='1496' y='136' width='83' height='184'/%3E%3Crect x='1583' y='231' width='57' height='89'/%3E%3C/g%3E%3Cg fill='%23f2b45a' fill-opacity='.45'%3E%3Crect x='19' y='224' width='4' height='6'/%3E%3Crect x='43' y='224' width='4' height='6'/%3E%3Crect x='43' y='240' width='4' height='6'/%3E%3Crect x='43' y='256' width='4' height='6'/%3E%3Crect x='7' y='288' width='4' height='6'/%3E%3Crect x='31' y='288' width='4' height='6'/%3E%3Crect x='93' y='135' width='4' height='6'/%3E%3Crect x='105' y='135' width='4' height='6'/%3E%3Crect x='69' y='215' width='4' height='6'/%3E%3Crect x='81' y='231' width='4' height='6'/%3E%3Crect x='105' y='279' width='4' height='6'/%3E%3Crect x='188' y='212' width='4' height='6'/%3E%3Crect x='152' y='228' width='4' height='6'/%3E%3Crect x='176' y='244' width='4' height='6'/%3E%3Crect x='164' y='292' width='4' height='6'/%3E%3Crect x='188' y='292' width='4' height='6'/%3E%3Crect x='215' y='125' width='4' height='6'/%3E%3Crect x='239' y='125' width='4' height='6'/%3E%3Crect x='215' y='173' width='4' height='6'/%3E%3Crect x='239' y='189' width='4' height='6'/%3E%3Crect x='215' y='205' width='4' height='6'/%3E%3Crect x='239' y='221' width='4' height='6'/%3E%3Crect x='227' y='253' width='4' height='6'/%3E%3Crect x='288' y='253' width='4' height='6'/%3E%3Crect x='300' y='253' width='4' height='6'/%3E%3Crect x='300' y='269' width='4' height='6'/%3E%3Crect x='288' y='285' width='4' height='6'/%3E%3Crect x='300' y='301' width='4' height='6'/%3E%3Crect x='369' y='241' width='4' height='6'/%3E%3Crect x='357' y='289' width='4' height='6'/%3E%3Crect x='414' y='208' width='4' height='6'/%3E%3Crect x='414' y='224' width='4' height='6'/%3E%3Crect x='462' y='256' width='4' height='6'/%3E%3Crect x='474' y='256' width='4' height='6'/%3E%3Crect x='462' y='272' width='4' height='6'/%3E%3Crect x='486' y='272' width='4' height='6'/%3E%3Crect x='414' y='288' width='4' height='6'/%3E%3Crect x='438' y='288' width='4' height='6'/%3E%3Crect x='462' y='288' width='4' height='6'/%3E%3Crect x='559' y='212' width='4' height='6'/%3E%3Crect x='583' y='228' width='4' height='6'/%3E%3Crect x='535' y='260' width='4' height='6'/%3E%3Crect x='559' y='276' width='4' height='6'/%3E%3Crect x='523' y='292' width='4' height='6'/%3E%3Crect x='647' y='212' width='4' height='6'/%3E%3Crect x='659' y='212' width='4' height='6'/%3E%3Crect x='635' y='228' width='4' height='6'/%3E%3Crect x='647' y='228' width='4' height='6'/%3E%3Crect x='623' y='244' width='4' height='6'/%3E%3Crect x='635' y='276' width='4' height='6'/%3E%3Crect x='647' y='276' width='4' height='6'/%3E%3Crect x='735' y='120' width='4' height='6'/%3E%3Crect x='747' y='120' width='4' height='6'/%3E%3Crect x='711' y='136' width='4' height='6'/%3E%3Crect x='711' y='152' width='4' height='6'/%3E%3Crect x='735' y='216' width='4' height='6'/%3E%3Crect x='711' y='248' width='4' height='6'/%3E%3Crect x='735' y='248' width='4' height='6'/%3E%3Crect x='711' y='264' width='4' height='6'/%3E%3Crect x='723' y='264' width='4' height='6'/%3E%3Crect x='771' y='125' width='4' height='6'/%3E%3Crect x='795' y='205' width='4' height='6'/%3E%3Crect x='795' y='221' width='4' height='6'/%3E%3Crect x='771' y='269' width='4' height='6'/%3E%3Crect x='771' y='301' width='4' height='6'/%3E%3Crect x='866' y='118' width='4' height='6'/%3E%3Crect x='854' y='134' width='4' height='6'/%3E%3Crect x='866' y='134' width='4' height='6'/%3E%3Crect x='890' y='150' width='4' height='6'/%3E%3Crect x='866' y='166' width='4' height='6'/%3E%3Crect x='866' y='214' width='4' height='6'/%3E%3Crect x='878' y='214' width='4' height='6'/%3E%3Crect x='890' y='230' width='4' height='6'/%3E%3Crect x='842' y='246' width='4' height='6'/%3E%3Crect x='818' y='278' width='4' height='6'/%3E%3Crect x='830' y='278' width='4' height='6'/%3E%3Crect x='926' y='210' width='4' height='6'/%3E%3Crect x='938' y='226' width='4' height='6'/%3E%3Crect x='962' y='226' width='4' height='6'/%3E%3Crect x='1012' y='255' width='4' height='6'/%3E%3Crect x='1065' y='215' width='4' height='6'/%3E%3Crect x='1041' y='247' width='4' height='6'/%3E%3Crect x='1065' y='279' width='4' height='6'/%3E%3Crect x='1077' y='295' width='4' height='6'/%3E%3Crect x='1126' y='278' width='4' height='6'/%3E%3Crect x='1166' y='260' width='4' height='6'/%3E%3Crect x='1190' y='138' width='4' height='6'/%3E%3Crect x='1190' y='170' width='4' height='6'/%3E%3Crect x='1190' y='282' width='4' height='6'/%3E%3Crect x='1202' y='282' width='4' height='6'/%3E%3Crect x='1269' y='247' width='4' height='6'/%3E%3Crect x='1245' y='263' width='4' height='6'/%3E%3Crect x='1257' y='263' width='4' height='6'/%3E%3Crect x='1301' y='240' width='4' height='6'/%3E%3Crect x='1325' y='256' width='4' height='6'/%3E%3Crect x='1313' y='272' width='4' height='6'/%3E%3Crect x='1325' y='272' width='4' height='6'/%3E%3Crect x='1337' y='272' width='4' height='6'/%3E%3Crect x='1368' y='278' width='4' height='6'/%3E%3Crect x='1392' y='278' width='4' height='6'/%3E%3Crect x='1443' y='261' width='4' height='6'/%3E%3Crect x='1431' y='277' width='4' height='6'/%3E%3Crect x='1443' y='277' width='4' height='6'/%3E%3Crect x='1467' y='293' width='4' height='6'/%3E%3Crect x='1479' y='293' width='4' height='6'/%3E%3Crect x='1527' y='196' width='4' height='6'/%3E%3Crect x='1515' y='212' width='4' height='6'/%3E%3Crect x='1539' y='212' width='4' height='6'/%3E%3Crect x='1551' y='212' width='4' height='6'/%3E%3Crect x='1563' y='228' width='4' height='6'/%3E%3Crect x='1539' y='244' width='4' height='6'/%3E%3Crect x='1539' y='260' width='4' height='6'/%3E%3Crect x='1515' y='276' width='4' height='6'/%3E%3Crect x='1539' y='276' width='4' height='6'/%3E%3Crect x='1563' y='276' width='4' height='6'/%3E%3Crect x='1626' y='243' width='4' height='6'/%3E%3Crect x='1590' y='259' width='4' height='6'/%3E%3Crect x='1590' y='275' width='4' height='6'/%3E%3C/g%3E%3Cpath d='M120 320C126 225.0 116 150 128 130' stroke='%2305070d' stroke-width='7' fill='none'/%3E%3Cpath d='M128 130Q98.0 116.4 68 152' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q105.5 109.6 83 118' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q155.5 116.80000000000001 183 154' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q152.0 109.2 176 116' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q128.0 106.0 128 100' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q115.5 118.80000000000001 103 164' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M128 130Q143.0 119.19999999999999 158 166' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M300 320C306 245.0 296 190 308 170' stroke='%2305070d' stroke-width='7' fill='none'/%3E%3Cpath d='M308 170Q278.0 156.4 248 192' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q285.5 149.6 263 158' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q335.5 156.8 363 194' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q332.0 149.2 356 156' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q308.0 146.0 308 140' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q295.5 158.8 283 204' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M308 170Q323.0 159.2 338 206' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1260 320C1266 220.0 1256 140 1268 120' stroke='%2305070d' stroke-width='7' fill='none'/%3E%3Cpath d='M1268 120Q1238.0 106.4 1208 142' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1245.5 99.6 1223 108' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1295.5 106.8 1323 144' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1292.0 99.2 1316 106' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1268.0 96.0 1268 90' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1255.5 108.8 1243 154' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1268 120Q1283.0 109.2 1298 156' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1450 320C1456 240.0 1446 180 1458 160' stroke='%2305070d' stroke-width='7' fill='none'/%3E%3Cpath d='M1458 160Q1428.0 146.4 1398 182' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1435.5 139.6 1413 148' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1485.5 146.8 1513 184' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1482.0 139.2 1506 146' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1458.0 136.0 1458 130' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1445.5 148.8 1433 194' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1458 160Q1473.0 149.2 1488 196' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1540 320C1546 260.0 1536 220 1548 200' stroke='%2305070d' stroke-width='7' fill='none'/%3E%3Cpath d='M1548 200Q1518.0 186.4 1488 222' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1525.5 179.6 1503 188' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1575.5 186.8 1603 224' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1572.0 179.2 1596 186' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1548.0 176.0 1548 170' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1535.5 188.8 1523 234' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M1548 200Q1563.0 189.2 1578 236' stroke='%2305070d' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"),linear-gradient(180deg,#0c1020 0%,#141a2e 55%,#3a2633 86%,#6b3a2e 100%);
+  background-repeat:no-repeat,no-repeat;background-position:center bottom,0 0;background-size:100% auto,100% 100%;background-attachment:fixed,fixed}
+html[data-theme="city"] .brand-title,html[data-theme="city"] .hero h1,html[data-theme="city"] .welcome h2,html[data-theme="city"] .result-head h2,
+html[data-theme="city"] .dv-title,html[data-theme="city"] .act-txt b{font-family:var(--display);font-weight:600}
+html[data-theme="city"] .hero h1{font-size:36px;letter-spacing:.02em}
+html[data-theme="city"] .hero{background:linear-gradient(100deg,rgba(242,165,65,.16),rgba(21,26,40,.96) 55%);border-color:#3a3448}
+html[data-theme="city"] .hero-tags span{background:rgba(242,165,65,.1);border-color:rgba(242,165,65,.35);color:#f6c27a}
+html[data-theme="city"] .panel,html[data-theme="city"] .result,html[data-theme="city"] .welcome,html[data-theme="city"] .side-card,html[data-theme="city"] .action{background:rgba(21,26,40,.94)}
+html[data-theme="city"] .label,html[data-theme="city"] .side-card h3{color:#f2a541}
+html[data-theme="city"] .submit{border-radius:999px}
+html[data-theme="city"] .dv-box{background:#0f1320}
+/* общие правки для светлых тем */
+html[data-theme="paper"] .segmented button.active,html[data-theme="dossier"] .segmented button.active{color:var(--text)}
+html[data-theme="paper"] .chip,html[data-theme="dossier"] .chip{background:var(--field);color:color-mix(in srgb,var(--c-fill) 62%,#000);border-color:color-mix(in srgb,var(--c-fill) 55%,#fff)}
+html[data-theme="paper"] .chip .pip,html[data-theme="dossier"] .chip .pip{background:currentColor}
+html[data-theme="paper"] .chip[aria-checked="true"],html[data-theme="dossier"] .chip[aria-checked="true"]{background:var(--c-fill);color:var(--c-ink);border-color:var(--c-border-on,var(--c-fill))}
+html[data-theme="paper"] .chip[aria-checked="true"] .pip,html[data-theme="dossier"] .chip[aria-checked="true"] .pip{background:var(--c-ink)}
+html[data-theme="paper"] .dot,html[data-theme="dossier"] .dot{box-shadow:none}
+html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background:rgba(30,22,12,.55)}
+@media(max-width:640px){
+  html[data-theme="paper"] body{background-size:420px 420px,180px 180px;background-position:right -160px top 220px,0 0}
+  html[data-theme="paper"] .hero h1{font-size:30px}
+  html[data-theme="dossier"] .hero h1{font-size:25px}
+  html[data-theme="city"] .hero h1{font-size:27px}
+  html[data-theme="city"] body{background-size:220% auto,100% 100%}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -289,7 +464,7 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   <header class="top">
     <div class="brand">
       <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path class="hex" d="M32 4 56 18v28L32 60 8 46V18z"/><path class="core" d="M32 13 48 22.5v19L32 51 16 41.5v-19z"/><path class="b" d="M25 19v26M25 19h9.5a6.5 6.5 0 0 1 0 13H25m0 0h11a6.5 6.5 0 0 1 0 13H25"/></svg>
-      <div><div class="brand-title">BCORE</div><div class="brand-sub">Законы и уставы штата Сан-Андреас</div></div>
+      <div><div class="brand-title">BCORE</div><div class="brand-sub">LEX Blaine</div></div>
     </div>
     <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Проверка…</span>
       <button type="button" id="logout" class="linkbtn" hidden>Выйти</button>
@@ -301,7 +476,36 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     <span id="newsText"></span><button type="button" id="newsOk">Понятно</button>
   </div>
 
-  <main class="panel">
+  <section class="hero">
+    <svg class="hero-logo" viewBox="0 0 64 64" aria-hidden="true"><path class="hex" d="M32 4 56 18v28L32 60 8 46V18z"/><path class="b" d="M25 19v26M25 19h9.5a6.5 6.5 0 0 1 0 13H25m0 0h11a6.5 6.5 0 0 1 0 13H25"/></svg>
+    <div class="hero-text">
+      <h1>Bcore</h1>
+      <p>Справочник по законам штата Сан-Андреас</p>
+      <div class="hero-tags"><span>Кодексы</span><span>Законы</span><span>Уставы структур</span></div>
+    </div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="action" id="actFind">
+      <span class="act-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
+      <span class="act-txt"><b>Найти закон или статью</b><small>По номеру или по словам — сразу текст нормы</small></span>
+      <span class="act-arr" aria-hidden="true">›</span>
+    </button>
+    <button type="button" class="action" id="actDocs">
+      <span class="act-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg></span>
+      <span class="act-txt"><b>Открыть документы</b><small>Конституция, кодексы — списком статей</small></span>
+      <span class="act-arr" aria-hidden="true">›</span>
+    </button>
+  </div>
+
+  <div class="layout">
+    <div class="col-main">
+      <section class="welcome">
+        <h2>Добро пожаловать</h2>
+        <p>Выберите свою структуру и опишите ситуацию обычными словами — можно на игровом сленге («тазернул», «ксива», «звёзды», «лицуха»). Ответ собирается только из статей базы; ссылки на нормы — под ответом.</p>
+      </section>
+
+      <main class="panel">
     <div class="label" id="structLabel">Выберите структуру</div>
     <button type="button" id="structBtn" class="structbtn" aria-expanded="false" aria-controls="chips">
       <span class="pip" id="structPip"></span><span class="sname" id="structName">Выберите структуру</span><span class="sfull" id="structFull"></span>
@@ -339,6 +543,9 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
             <button type="button" data-theme-btn="matrix">Матрица</button>
             <button type="button" data-theme-btn="sunset">Закат</button>
             <button type="button" data-theme-btn="gold">Золото</button>
+            <button type="button" data-theme-btn="paper">Бумага</button>
+            <button type="button" data-theme-btn="dossier">Досье</button>
+            <button type="button" data-theme-btn="city">Лос-Сантос</button>
           </div>
         </div>
       </div>
@@ -350,20 +557,20 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       <div class="submit-row">
         <div class="hint-row"><div class="hint" id="hint">Ctrl + Enter — отправить</div>
           <button type="button" id="newDialog" class="linkbtn" hidden>Новый диалог</button></div>
-        <button id="submitBtn" class="submit" type="submit">Найти ответ&nbsp;→</button>
+        <button id="submitBtn" class="submit" type="submit">Найти ответ</button>
       </div>
     </form>
 
     <details class="more" id="artBox">
-      <summary>Поиск статьи (без ИИ)</summary>
+      <summary>Найти закон или статью</summary>
       <form id="artForm" class="artform">
         <input id="artQ" maxlength="200" placeholder="Например: ст. 17 ПК, 5.13 УК, залог" autocomplete="off">
         <button type="submit" class="fb-btn" id="artGo">Найти</button>
       </form>
-      <div class="struct-info" id="artHint">Покажет текст статьи из базы. Вопросы ИИ не тратятся.</div>
+      <div class="struct-info" id="artHint">Покажет текст статьи из базы. Лимит вопросов не тратится.</div>
       <div class="art-res" id="artRes"></div>
     </details>
-  </main>
+      </main>
 
   <section id="result" class="result" aria-live="polite">
     <div class="result-head"><h2>Результат</h2><div class="head-actions"><button type="button" class="fb-btn" id="shortBtn" hidden>Короче</button><button type="button" class="fb-btn" id="longBtn" hidden>Подробнее</button><button type="button" class="fb-btn" id="copyBtn" hidden>Копировать</button><span id="modeTag" class="tag">AUTO</span></div></div>
@@ -385,8 +592,40 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
       <div class="fb-note">Вопрос и ответ сохраняются для улучшения бота.</div>
     </div>
   </section>
+    </div>
+
+    <aside class="col-side">
+      <section class="side-card" id="infoCard">
+        <h3>Полезная информация</h3>
+        <ul class="info-list">
+          <li><span>Документов в базе</span><b id="infoDocs">—</b></li>
+          <li><span>Редакция кодексов</span><b id="infoRev">—</b></li>
+          <li><span>Статус</span><b id="infoState">—</b></li>
+        </ul>
+        <p class="info-note">Выводы, которых нет прямо в тексте нормы, помечаются как вывод по логике. Спорные случаи уточняйте у своей структуры.</p>
+      </section>
+      <section class="side-card" id="quickDocs">
+        <h3>Быстрый доступ</h3>
+        <div class="qd-list" id="qdList"></div>
+      </section>
+    </aside>
+  </div>
 
   <div class="footer">Игровой справочник. Ответы строятся только по загруженным документам.</div>
+</div>
+
+<div class="docview" id="docView" hidden role="dialog" aria-modal="true" aria-labelledby="docTitle">
+  <div class="dv-box">
+    <div class="dv-head">
+      <div class="dv-titles"><div class="dv-title" id="docTitle">Документ</div><div class="dv-sub" id="docSub"></div></div>
+      <button type="button" class="iconbtn" id="docClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="dv-search">
+      <input id="docQ" type="search" maxlength="120" placeholder="Поиск статьи в этом документе: номер или слова" autocomplete="off">
+      <div class="dv-count" id="docCount"></div>
+    </div>
+    <div class="dv-list" id="docList"></div>
+  </div>
 </div>
 
 <script>
@@ -463,10 +702,10 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     const root = document.documentElement.style;
     const theme = document.documentElement.dataset.theme;
     const fixed = THEME_ACCENT[theme];
-    const base = theme === 'light' ? '#2f5bff' : '#d9dce3';
+    const base = theme === 'light' ? '#5b46d9' : (theme === 'classic' || !theme ? '#8f7cf6' : '#d9dce3');
     root.setProperty('--accent', fixed || (s ? s.accent : base));
-    root.setProperty('--accent-ink', fixed ? '#101114' : (s ? ACCENT_INK[s.id] : (theme === 'light' ? '#ffffff' : '#101114')));
-    $('themeColor').setAttribute('content', '#0c0d11');
+    root.setProperty('--accent-ink', fixed ? (THEME_INK[theme] || '#101114') : (s ? ACCENT_INK[s.id] : (theme === 'light' ? '#ffffff' : '#101114')));
+    $('themeColor').setAttribute('content', THEME_BAR[theme] || '#0c0d11');
   }
 
   function updateInfo(){
@@ -546,12 +785,15 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   $('fbSend').addEventListener('click', () => { $('fbDone').textContent = 'Спасибо! Отзыв сохранён, он поможет улучшить бота.'; $('fbDone').style.color = ''; sendFeedback('down'); });
 
   // ---------- оформление ----------
-  const THEMES = ['classic', 'neon', 'glass', 'light', 'matrix', 'sunset', 'gold'];
+  const THEMES = ['classic', 'neon', 'glass', 'light', 'matrix', 'sunset', 'gold', 'paper', 'dossier', 'city'];
   // Некоторые оформления имеют свой цвет акцента, остальные берут цвет выбранной структуры.
-  const THEME_ACCENT = {matrix: '#34ff7e', sunset: '#ff9f6b', gold: '#e3b84f'};
+  const THEME_ACCENT = {matrix: '#34ff7e', sunset: '#ff9f6b', gold: '#e3b84f', paper: '#7a2030', dossier: '#9c231b', city: '#f2a541'};
+  const THEME_INK = {paper: '#ffffff', dossier: '#ffffff', city: '#1a1206'};
+  const THEME_BAR = {paper: '#ebe4d3', dossier: '#2a2119', city: '#0f1320'};
   function setTheme(t){
     if (!THEMES.includes(t)) t = 'classic';
     document.documentElement.dataset.theme = t; store.set('bcore_theme', t);
+    if (window.__bcoreFonts) window.__bcoreFonts(t);
     document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.toggle('active', b.dataset.themeBtn === t));
     if (typeof applyAccent === 'function') applyAccent(byId(current));
   }
@@ -753,17 +995,45 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
   $('shortBtn').addEventListener('click', () => resize('concise'));
   $('longBtn').addEventListener('click', () => resize('detailed'));
 
-  // ---------- быстрые вопросы ----------
+  // ---------- быстрые вопросы: готовые ответы без ИИ ----------
+  async function runQuick(item){
+    if ($('submitBtn').disabled) return;
+    if (!item.id) { $('question').value = item.q; $('askForm').requestSubmit(); return; }
+    const s = byId(current);
+    $('question').value = item.q;
+    $('result').classList.add('show');
+    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; showTypos([]);
+    resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false); $('fb').hidden = true;
+    $('answer').textContent = 'Открываю готовый ответ…';
+    $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
+    $('modeTag').textContent = s.name + ' · ГОТОВЫЙ ОТВЕТ';
+    try {
+      const r = await fetch('/api/quick?id=' + encodeURIComponent(item.id) + '&structure=' + encodeURIComponent(current));
+      if (r.status === 401) { location.href = '/login'; return; }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'нет готового ответа');
+      setAnswer(data.answer || '');
+      lastReply = {id: '', question: item.q, answer: data.answer || '', structure: current};
+      lastSources = data.sources || []; $('copyBtn').hidden = false;
+      history.push({q: item.q, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
+      const sources = data.sources || [];
+      sources.forEach(src => $('sources').appendChild(renderSource(src)));
+      $('sourcesTitle').hidden = !sources.length;
+      $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (error) {
+      $('askForm').requestSubmit();  // готового ответа нет (например, старая версия сервера): обычный поиск
+    }
+  }
   let quickExpanded = false;
   function renderQuick(){
     const box = $('quick'), row = $('quickRow'); row.replaceChildren();
     const info = serverInfo[current] || {};
-    const items = (info.quick || []).filter(Boolean);
+    const items = (info.quick || []).map(x => typeof x === 'string' ? {id: '', q: x} : x).filter(x => x && x.q);
     if (!current || !items.length) { box.hidden = true; return; }
     const LIMIT = 4, shown = quickExpanded ? items : items.slice(0, LIMIT);
-    shown.forEach(text => {
-      const b = el('button', '', text); b.type = 'button';
-      b.addEventListener('click', () => { $('question').value = text; $('askForm').requestSubmit(); });
+    shown.forEach(item => {
+      const b = el('button', '', item.q); b.type = 'button';
+      b.addEventListener('click', () => runQuick(item));
       row.appendChild(b);
     });
     if (items.length > LIMIT) {
@@ -846,6 +1116,161 @@ html[data-theme="gold"] .submit{font-family:Georgia,"Times New Roman",serif;lett
     renderChips(); applyAccent(byId(current)); updateInfo(); updateStructBtn();
     checkStatus(); loadStructures(); checkLawUpdates();
   })();
+})();
+</script>
+<script>
+/* Быстрый доступ, просмотр документа списком статей, карточки действий, «Полезная информация». */
+(function(){
+  const $ = id => document.getElementById(id);
+  const ABBR = {konstitysiya:'КОНСТ', dk:'ДК', yk:'УК', pk:'ПК', koap:'КоАП'};
+  const FALLBACK = [
+    {doc_id:'konstitysiya', label:'Конституция'}, {doc_id:'dk', label:'Дорожный кодекс'},
+    {doc_id:'yk', label:'Уголовный кодекс'}, {doc_id:'pk', label:'Процессуальный кодекс'}, {doc_id:'koap', label:'КоАП'}];
+  const cache = {};
+  let doc = null, lastFocus = null, timer = 0;
+  const low = t => String(t || '').toLowerCase().replace(/ё/g, 'е');
+
+  function renderQuick(list){
+    const box = $('qdList'); box.replaceChildren();
+    list.forEach(d => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'qd';
+      const ab = document.createElement('span'); ab.className = 'qd-ab'; ab.textContent = ABBR[d.doc_id] || 'DOC';
+      const t = document.createElement('span'); t.className = 'qd-t';
+      const name = document.createElement('b'); name.textContent = d.label;
+      const sm = document.createElement('small'); sm.textContent = d.revision ? 'ред. ' + d.revision : 'список статей';
+      t.append(name, sm);
+      const ar = document.createElement('span'); ar.className = 'act-arr'; ar.textContent = '›';
+      b.append(ab, t, ar);
+      b.addEventListener('click', () => openDoc(d.doc_id, d.label));
+      box.appendChild(b);
+    });
+  }
+  async function loadQuick(){
+    renderQuick(FALLBACK);
+    try {
+      const r = await fetch('/api/quick_docs'); if (!r.ok) return;
+      const data = await r.json();
+      if (Array.isArray(data.docs) && data.docs.length) {
+        renderQuick(data.docs);
+        const revs = data.docs.map(d => d.revision).filter(Boolean);
+        if (revs.length) $('infoRev').textContent = revs[revs.length - 1];
+      }
+    } catch(_) {}
+  }
+  async function loadInfo(){
+    try {
+      const r = await fetch('/api/status'); const d = await r.json(); if (!r.ok) return;
+      if (d.laws_count) $('infoDocs').textContent = d.laws_count;
+      $('infoState').textContent = d.groq_configured === false ? 'только поиск статей' : 'работает';
+    } catch(_) { $('infoState').textContent = 'нет связи'; }
+  }
+
+  function splitHeading(item){
+    if (!item.article) return [item.commentary ? 'Комментарий' : '', item.heading];
+    const head = item.heading.replace(/^Статья\s+[\d.]+\.?\s*/, '');
+    return ['Статья ' + item.article, head];
+  }
+  function highlight(node, text, words){
+    if (!words.length) { node.textContent = text; return; }
+    const esc = words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const re = new RegExp(esc, 'gi'); const src = text.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+    let last = 0, m;
+    while ((m = re.exec(src))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      node.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const mk = document.createElement('mark'); mk.textContent = text.slice(m.index, m.index + m[0].length); node.appendChild(mk);
+      last = m.index + m[0].length;
+    }
+    node.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function buildItem(item, words){
+    const det = document.createElement('details'); det.className = 'dv-art' + (item.commentary ? ' comm' : '');
+    const sum = document.createElement('summary');
+    const [num, title] = splitHeading(item);
+    if (num) { const an = document.createElement('span'); an.className = 'an'; an.textContent = num; sum.appendChild(an); }
+    const at = document.createElement('span'); at.className = 'at'; at.textContent = title; sum.appendChild(at);
+    det.appendChild(sum);
+    det.addEventListener('toggle', () => {
+      if (det.open && !det.querySelector('.ab')) {
+        const body = document.createElement('div'); body.className = 'ab';
+        highlight(body, item.text, words); det.appendChild(body);
+      }
+    });
+    return det;
+  }
+  function render(){
+    if (!doc) return;
+    const q = low($('docQ').value.trim());
+    const list = $('docList'); list.replaceChildren();
+    let items = doc.articles, words = [], exact = null;
+    const num = q.replace(/^(?:ст\.?|статья)\s*/, '');
+    if (/^\d+(?:\.\d+)*\.?$/.test(num)) {
+      const n = num.replace(/\.$/, '');
+      items = items.filter(a => a.article === n || a.article.startsWith(n + '.'));
+      exact = items.find(a => a.article === n) || null;
+    } else if (q.length >= 2) {
+      words = q.split(/\s+/).filter(w => w.length >= 2).map(w => w.length > 5 ? w.slice(0, w.length - 2) : w);
+      items = items.filter(a => { const t = low(a.heading + ' ' + a.text); return words.every(w => t.includes(w)); });
+    }
+    const total = doc.articles.filter(a => a.article).length;
+    $('docCount').textContent = q ? ('Найдено: ' + items.length) : ('Статей: ' + total + (doc.articles.length > total ? ' · также вводная часть и комментарии' : ''));
+    if (!items.length) { const e = document.createElement('div'); e.className = 'dv-empty'; e.textContent = 'Ничего не найдено в этом документе.'; list.appendChild(e); return; }
+    const frag = document.createDocumentFragment();
+    items.forEach(a => {
+      const det = buildItem(a, words);
+      if (a === exact || (words.length && items.length <= 3)) det.open = true;
+      frag.appendChild(det);
+    });
+    list.appendChild(frag);
+    list.scrollTop = 0;
+  }
+  async function openDoc(id, label){
+    lastFocus = document.activeElement;
+    $('docTitle').textContent = label || 'Документ'; $('docSub').textContent = 'Загрузка…';
+    $('docQ').value = ''; $('docCount').textContent = ''; $('docList').replaceChildren();
+    $('docView').hidden = false; document.body.classList.add('dv-open');
+    try {
+      if (!cache[id]) {
+        const r = await fetch('/api/doc?id=' + encodeURIComponent(id));
+        if (r.status === 401) { location.href = '/login'; return; }
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.detail || 'Не удалось открыть документ.');
+        cache[id] = d;
+      }
+      doc = cache[id];
+      $('docTitle').textContent = doc.title;
+      $('docSub').textContent = doc.revision ? 'Редакция от ' + doc.revision : '';
+      render();
+      if (window.matchMedia('(min-width: 641px)').matches) $('docQ').focus();
+    } catch (err) {
+      doc = null; $('docSub').textContent = '';
+      const e = document.createElement('div'); e.className = 'dv-empty'; e.textContent = err.message || 'Ошибка загрузки.'; $('docList').appendChild(e);
+    }
+  }
+  function closeDoc(){
+    $('docView').hidden = true; document.body.classList.remove('dv-open');
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  $('docClose').addEventListener('click', closeDoc);
+  $('docView').addEventListener('click', e => { if (e.target === $('docView')) closeDoc(); });
+  $('docQ').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(render, 140); });
+  // Esc закрывает документ раньше, чем срабатывает Esc приложения (Tauri): перехват на window и preventDefault.
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('docView').hidden) { e.preventDefault(); e.stopPropagation(); closeDoc(); }
+  }, true);
+
+  $('actFind').addEventListener('click', () => {
+    const box = $('artBox'); box.open = true;
+    box.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => $('artQ').focus(), 250);
+  });
+  $('actDocs').addEventListener('click', () => {
+    const card = $('quickDocs');
+    card.scrollIntoView({behavior:'smooth', block:'center'});
+    card.classList.remove('actions-flash'); void card.offsetWidth; card.classList.add('actions-flash');
+    const first = card.querySelector('.qd'); if (first) setTimeout(() => first.focus({preventScroll:true}), 300);
+  });
+  loadQuick(); loadInfo();
 })();
 </script>
 </body>
