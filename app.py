@@ -887,7 +887,7 @@ def run_golden() -> dict[str, Any]:
                 # Режим «варианты»: ту же выдачу, что уходит ИИ (поиск шире + опорные нормы из карточек).
                 structure_obj = resolve_structure(str(case["structure"]))[0] if case.get("structure") else None
                 found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost_map or None)
-                cards = select_cards(standalone) if load_knowledge() else None
+                cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
                 found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
             else:
                 found, _req = search_chunks(standalone, chunks, limit=max(8, top_n), allowed_docs=allowed, boost_docs=boost_map or None)
@@ -897,8 +897,90 @@ def run_golden() -> dict[str, Any]:
         got = [f"{r.get('code') or r.get('doc_id') or r.get('document')} {r.get('article')}" for r in found]
         if not any(str(e) in got[:top_n] for e in case["expect"]):
             failed.append({"q": question, "expect": case["expect"], "got": got[:5]})
+    # Готовые ответы быстрых вопросов проверяются тут же: каждая ссылка и цитата должны быть в базе.
+    quick_problems = check_quick()
+    total += len(quick_items_all())
+    for problem in quick_problems:
+        failed.append({"q": "[быстрый вопрос] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
     return {"total": total, "passed": total - len(failed), "failed": failed,
             "ms": int((time.perf_counter() - started) * 1000)}
+
+
+QUICK_FILE = DATA_DIR / "quick.json"
+_QUICK_CACHE: dict[str, Any] = {"signature": None, "data": {"items": {}, "structures": {}}}
+
+
+def load_quick() -> dict[str, Any]:
+    """Готовые ответы для кнопок быстрых вопросов (data/quick.json). Показываются без ИИ и без поиска."""
+    try:
+        stat = QUICK_FILE.stat()
+        signature = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return {"items": {}, "structures": {}}
+    if _QUICK_CACHE["signature"] == signature:
+        return _QUICK_CACHE["data"]
+    try:
+        raw = json.loads(QUICK_FILE.read_text(encoding="utf-8"))
+        data = {"items": raw.get("items") or {}, "structures": raw.get("structures") or {}}
+    except (OSError, ValueError, AttributeError):
+        data = {"items": {}, "structures": {}}
+    _QUICK_CACHE["signature"] = signature
+    _QUICK_CACHE["data"] = data
+    return data
+
+
+def quick_items_all() -> list[str]:
+    return list(load_quick()["items"].keys())
+
+
+def quick_sources(item: dict[str, Any]) -> list[dict[str, Any]]:
+    """Источники под готовым ответом: настоящие статьи из базы по ссылкам refs."""
+    index: dict[tuple[str, str], dict[str, Any]] = {}
+    for chunk in all_chunks(load_db()):
+        if chunk.get("mention_only"):
+            continue
+        index.setdefault((str(chunk.get("doc_id")), str(chunk.get("article"))), chunk)
+    result = []
+    for ref in item.get("refs") or []:
+        chunk = index.get((str(ref.get("doc")), str(ref.get("article"))))
+        if not chunk:
+            continue
+        result.append({
+            "title": str(chunk.get("heading") or chunk.get("title") or "Статья"),
+            "document": str(chunk.get("document") or chunk.get("title") or ""),
+            "article": chunk.get("article"),
+            "url": str(chunk.get("url") or ""),
+            "text": str(chunk.get("text") or "")[:4000],
+            "mention_only": False,
+        })
+    return result
+
+
+def check_quick() -> list[dict[str, str]]:
+    """Ищет в готовых ответах битые ссылки и цитаты, которых нет в тексте статьи."""
+    problems: list[dict[str, str]] = []
+    index: dict[tuple[str, str], str] = {}
+    for chunk in all_chunks(load_db()):
+        if not chunk.get("mention_only"):
+            index.setdefault((str(chunk.get("doc_id")), str(chunk.get("article"))), str(chunk.get("text") or ""))
+    data = load_quick()
+    for qid, item in data["items"].items():
+        if not str(item.get("answer") or "").strip():
+            problems.append({"id": qid, "problem": "пустой ответ"})
+        for ref in item.get("refs") or []:
+            if (str(ref.get("doc")), str(ref.get("article"))) not in index:
+                problems.append({"id": qid, "problem": f"нет статьи {ref.get('doc')} {ref.get('article')} в базе"})
+        for chk in item.get("check") or []:
+            text = index.get((str(chk.get("doc")), str(chk.get("article"))))
+            if text is None:
+                problems.append({"id": qid, "problem": f"нет статьи {chk.get('doc')} {chk.get('article')} в базе"})
+            elif str(chk.get("contains", "")).lower() not in text.lower():
+                problems.append({"id": qid, "problem": f"в {chk.get('doc')} {chk.get('article')} нет текста «{chk.get('contains')}»"})
+    for sid, ids in data["structures"].items():
+        for qid in ids:
+            if qid not in data["items"]:
+                problems.append({"id": qid, "problem": f"структура {sid}: нет готового ответа"})
+    return problems
 
 
 LOGIC_TESTS_FILE = DATA_DIR / "logic_tests.json"
@@ -927,7 +1009,7 @@ def run_logic_tests() -> dict[str, Any]:
             standalone = heuristic_standalone(question, [])
             boost = {d: STRUCTURE_BOOST for d in (structure_boost_docs(standalone, structure_obj) or ())}
             found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost or None)
-            cards = select_cards(standalone) if load_knowledge() else None
+            cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
             found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
             answer, error = groq_answer(
                 question, found, "concise", "deep", GROQ_DEEP_MODEL, "base", name, True,
@@ -1657,7 +1739,7 @@ THESAURUS_LINES: list[str] = [
     "завалил+чел, завалил+человек, завалил+парня, завалил+мужик, порешил, порешит, грохнул, шлепнул, шлёпнул, пристрелил, расстрелял, задушил, придушил, зарубил, зарезал, прирезал, на+тот+свет, мочканул, убрал+человек, устранил+человек, убийц, убийство, киллер, заказн+убийств | убийство причинение смерти лишение жизни",
     "насмерть, до+смерти, смертельн, летальн, погиб, погибл, скончал, труп, смерть | причинение смерти по неосторожности смерть потерпевшего",
     "сбил+насмерть, сбил+человек, сбил+пешеход, наехал+на+человек, задавил, переехал+человек | причинение смерти по неосторожности авария погибли или ранены люди помощь пострадавшим",
-    "отметел, отмутузил, отделал, отпинал, запинал, измолотил, поколотил, отлупил, надавал, дал+в+морду, дал+по+морде, в+морду, по+морде, в+челюсть, по+лицу, в+нос, сломал+нос, разбил+лицо, сломал+ребр, сломал+челюст, переломал, перелом, нокаутировал | причинение вреда здоровью побои избиение",
+    "отметел, отмутузил, отделал, отпинал, запинал, измолотил, поколотил, отлупил, надавал, дал+в+морду, дал+по+морде, в+морду, по+морде, в+челюсть, по+лицу$, в+нос$, сломал+нос, разбил+лицо, сломал+ребр, сломал+челюст, переломал, перелом, нокаутировал | причинение вреда здоровью побои избиение",
     "домога, приставал, приставан, лапал, пристал+к+девушк, принудил+к+интим, принуд+к+секс, заставил+секс, интим$, интимн, сексуальн, изнасил, надругал, снасильнича | понуждение к действиям сексуального характера изнасилование половая неприкосновенность",
     "держал+в+подвал, держал+взаперти, запер+человек, удерживал+человек, увёз+человек, увез+человек, в+багажник, посадил+в+багажник, взял+в+заложник, взял+заложник, захватил+заложник | похищение человека незаконное лишение свободы заложник",
     # --- УК и КоАП: имущество
@@ -1707,7 +1789,7 @@ THESAURUS_LINES: list[str] = [
     "гнал, гоню, гонял, летел+по, летал+по, мчал, мчался, носился, превыш+скорост, быстрая+езда, 200+по, 150+по, 180+по | скоростной лимит превышение скорости",
     "подрезал, подрезают, подрезание, резко+перестро, резко+затормоз, торм+перед, прижал+машин, не+дал+проехать, дрифт, дрифтил, дрифтить, безрассудн, лихач, лихачил, опасн+вожден, агрессивн+вожден | безрассудное вождение подрезание несоблюдение безопасной дистанции резкое торможение",
     "эвакуатор, эвакуировал, забрал+эвакуатор, машину+забрали, увезли+машин, штрафстоянк | задержание эвакуация транспортного средства",
-    "без+прав, без+лицензи+на+вожден, без+водительск, права+забыл, нет+прав, прав+нет, нет+лицензи+на+вожден, лишен+прав+ехал, ездил+без+прав | отсутствие лицензии на управление транспортным средством водитель должен предъявить лицензию",
+    "без+прав$, без+лицензи+на+вожден, без+водительск, права+забыл, нет+прав$, прав$+нет, нет+лицензи+на+вожден, лишен+прав+ехал, ездил+без+прав | отсутствие лицензии на управление транспортным средством водитель должен предъявить лицензию",
     "не+зарегистр, без+регистрац+машин, без+птс, не+поставил+на+учет, не+прошла+учет, нет+птс, нет+регистрац, номер+не+зарегистр | использование транспортного средства не прошедшего государственный учет регистрацию",
     "левые+номера, левый+номер, чужие+номера, поддельн+номер, номера+не+те, номера+от+другой+машин | использование транспортного средства с номерами отличающимися от номеров в ПТС",
     "без+каски, без+шлем, мото+без+шлем, мотоцикл+без+шлем, мотоциклист+без+шлем, на+мотоцикл+без | запрещено передвижение на мото-транспортных средствах без мотошлема",
@@ -1715,14 +1797,14 @@ THESAURUS_LINES: list[str] = [
     # --- Процессуальные нормы, права задержанного
     "обшмон, шмон, облапали, прощупал, вывернул+карман, выворачив+карман, личный+досмотр, досмотрел | личный обыск и личный досмотр основания",
     "заковал, заковали, в+наручник, надел+наручник, надели+наручник, браслет, браслеты, в+браслет, закрыл+в+наручник, пристегнул | задержание порядок задержания наручники подозреваемого",
-    "обезьянник, увез+в+участок, увезли+в+участок, привез+в+участок, доставил+в+участок, привели+в+участок, в+кпз, в+обезьянник, посадили+в+камеру, камеру$ | доставление в участок содержание в КПЗ порядок задержания арест",
+    "обезьянник, увез+в+участок, увезли+в+участок, привез+в+участок, доставил+в+участок, привели+в+участок, в+кпз, в+обезьянник, посадили+в+камеру, в+камеру$, в+камере$ | доставление в участок содержание в КПЗ порядок задержания арест",
     "деф$, дефа$, дефу$, дефом$, защитник, защитника, позвонить+адвокат, вызвать+адвокат, адвокат+не, нужен+адвокат, один+звонок, право+на+звонок, телефонный+звонок, позвонить+деф | право задержанного на телефонный звонок и адвоката",
     "признан+без+адвокат, заставил+признат, заставили+признат, вынудил+призна, выбил+признан, подписать+признан, заставили+подписать, принудил+сознат, вынудили+созна, сознаться, признательн+показан | недопустимые доказательства показания полученные до разъяснения прав допрос",
     "под+залог, выпустят+под, выпустят+за+деньги, за+деньги+на+свобод, внести+залог | выпуск под залог освобождение под залог",
     "оспорить+штраф, оспорить+наказан, оспорить+задерж, как+отменить+штраф, как+отменить+наказан, не+согласен+со+штраф, не+согласен+с+задерж, пожаловаться | право на обжалование действий и решений жалоба 72 часа",
     "без+ордера, ордер$, ордера$, судебн+ордер, обыск+дом, обыск+дома, обыск+гараж, зайти+в+дом, вломились+в+дом, ворвались+в+дом | обыск жилища и частной собственности ордер неприкосновенность жилища",
     # --- Самооборона и защита дома
-    "залез+в+дом, залезли+в+дом, ворвал+в+дом, проник+в+дом, вломил+в+дом, в+мой+дом, в+моем+доме, в+моём+доме, защищать+дом, защита+жилищ, защищ+жилищ, могу+стрелять, можно+стрелять, застрелил+вор, застрелил+грабител | защита жилища от незаконного проникновения необходимая оборона применение оружия",
+    "залез+в+дом, залезли+в+дом, ворвал+в+дом, проник+в+дом, вломил+в+дом, в+мой+дом, в+моем+доме, в+моём+доме, защищать+дом, защита+жилищ, защищ+жилищ, могу+стрелять+дом, можно+стрелять+дом, стрелять+в+вора, стрелять+в+грабител, застрелил+вор, застрелил+грабител | защита жилища от незаконного проникновения необходимая оборона применение оружия",
     "отбивал, отбился, отбиваясь, нападавш, напавш, нападающ, нападают, напали, защищал+себя, защита+себя, самооборон | необходимая оборона защита от посягательства",
     # --- Работа, этика, госслужба
     "уволили, уволил+меня, уволил+без, выгнали+с+работ, выгнал+с+работ, вылетел+с+работ, сократили, сократил, прекращен+договор, незаконн+увол | прекращение действия трудового договора увольнение работника",
@@ -1853,6 +1935,34 @@ THESAURUS_LINES: list[str] = [
     "собеседован, трудоустро, принять+на+работ, приём+на+работ | трудовой договор основные права и обязанности работодателя",
     "порча+документ, подделал+докум, поддельн+докум | фальсификация подлог документов",
     "конституц, основной+закон, права+человек | конституция права и свободы человека и гражданина",
+    # --- Сленг GTA 5 RP (декабрь 2026). Правая часть — формулировки из текста законов Blaine. ---
+    "тайзер, тазер, тейзер, тазерн, тайзерн, тейзерн, тазернул, шокер, электрошок, дубинк, перцов+газ, перцовк, спецсредств, спецух, спец+средств | спецсредства тайзер резиновая дубинка наручники перцовый газ применение специальных средств стадии применения силы",
+    "броник, бронник, бронежилет, бронь$, брони$ | бронежилеты спецсредства",
+    "ксив, служебн+удостоверени, удостоверени+сотрудник, показал+удостоверени, показать+удостоверени, предъявил+удостоверени, не+представил, представиться, представился, опознавательн, номер+жетон, жетон+не, не+показал+жетон | обязан представиться и показать личный опознавательный знак удостоверение жетон нашивка предъявить служебное удостоверение",
+    "звезд, звёзд, звездочк, звёздочк, уровень+розыск, уровни+розыск | боло-розыск уровень общественной опасности звезды",
+    "трубк, алкотест, продут, дуть$, дунуть, дыхнуть, освидетельств, наркотест, на+алкоголь, тест+на+алкогол | водитель обязан проходить освидетельствование на содержание алкоголя и наркотических веществ",
+    "трафик, траффик, тс+стоп, трафикстоп, тормознул, тормознули, тормозн+машин, остановил+машин, остановили+машин, прижал+к+обочин | водитель обязан остановиться по требованию сотрудника предъявить документы остановка транспортного средства",
+    "погоня$, погони$, погоне$, погоню$, погоней$, пурсьют, pursuit, удирал, удирает, удрал, уходил+от, оторвал+от, гонял+за, гонялись | погоня водитель обязан остановиться по требованию сотрудника неповиновение законному требованию",
+    "по+колес, колеса, колёса, шины$, шину$, пробить+колес, стрелять+по+машин, стрелять+по+тачк | применение огнестрельного оружия стадии применения силы транспортное средство",
+    "лицух, лицуха, лицуху, лицензу, ганлиц, ган+лиц | лицензия",
+    "лицух+ствол, лицух+оруж, лицух+пушк, лицензи+ствол, лицензи+пушк, ганлиц, ношени+ствол, носить+ствол, ходит+с+ствол, ходит+со+ствол, открыт+ствол, в+кобур | лицензия на гражданское оружие ношение огнестрельного оружия",
+    "медкарт, медку$, мед+карт, медицинск+карт, медосмотр, медкомисс | действующая медицинская карта",
+    "медкарт+лиценз, медкарт+лицух, медкарт+ствол, медкарт+оруж, мед+карт+лиценз, медицинск+карт+лиценз, медицинск+карт+оруж | лицензия выдается только при наличии действующей медицинской карты с пометкой A, Y",
+    "барыг, барыж, толкает+ствол, толкает+нарк, толкает+травк, торгует+ствол, торгует+оружи, продает+ствол, продаёт+ствол, продавал+ствол, продал+ствол, сбывает | незаконный оборот сбыт",
+    "маск, балаклав, маскиров, скрыл+лицо, скрывает+лицо, скрыва+лицо, закрыл+лицо, лицо+закрыт | требовать снятия средств маскировки маски балаклавы",
+    "крайм, бандос, бандит, банд$, банды$, банду$, бандой, опг$, группировк, мафи, гетто, картел | организованная группа преступное сообщество",
+    "тюряг, нары$, нарах, федералк, на+фт$, в+фт$ | федеральная тюрьма",
+    "губер$, губера$, губеру$, губером$ | губернатор",
+    "генпрок, гп$ | генеральный прокурор",
+    "варрант, warrant, ордерок | ордер",
+    "изъял, изъяли, изъять, конфиск, отжал+ствол, забрал+ствол, забрали+ствол, отобрал+ствол, отобрали+ствол, забрал+телефон, забрали+телефон | изъятие",
+    "штрафанул, штрафанули, выписал+штраф, выписали+штраф, впаял+штраф, впаяли+штраф, влепил+штраф, влепили+штраф | административный штраф",
+    "кафы$, наручи$, браслет | наручники задержание",
+    "свот, swat, спецназ, спецотряд, спецподраздел | подразделения специального назначения спецподразделения",
+    "форт, занкудо, на+базу, на+базе, база$, вч$, воинск+част | Форт Занкудо закрытые и режимные объекты охраняемые объекты",
+    "мигалк, сирен, спецсигнал, крякалк | специальные сигналы",
+    "без+номер, номера+снял, сняли+номер, номерн+знак, левые+номер | номерные знаки государственный учет транспортного средства",
+    "таран, протаранил, пит+манев, пит$ | таран применение силы",
 ]
 
 _THESAURUS_CACHE: dict[str, Any] = {"signature": None, "rules": []}
@@ -2190,7 +2300,49 @@ def split_law(item: dict[str, Any]) -> list[dict[str, Any]]:
             "doc_id": doc_id,
         })
 
-    return chunks
+    return _split_commentary(chunks)
+
+
+# В конце УК и КоАП идут «Комментарии к кодексу» (перечень спецсредств, запрещённого оружия, закрытых объектов),
+# в конце Конституции — поправки. Раньше они приклеивались к последней статье (УК 20.1, КоАП 64), и та находилась
+# почти по любому вопросу. Теперь каждый комментарий — отдельный фрагмент со своим заголовком.
+COMMENTARY_RE = re.compile(
+    r"(?im)^[ \t]*(?:Раздел\s+\d+\.\s*Комментари|Комментари[йи]\s+[IVXLC]+\.|Поправки\s+к\s+Конституции)"
+)
+
+
+def _split_commentary(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for chunk in chunks:
+        text = str(chunk.get("text") or "")
+        marks = list(COMMENTARY_RE.finditer(text))
+        head = text[:marks[0].start()].rstrip() if marks else ""
+        if not marks or len(head) < 20:
+            out.append(chunk)
+            continue
+        out.append({**chunk, "text": head})
+        cuts = [m.start() for m in marks] + [len(text)]
+        pieces: list[str] = []
+        prefix = ""
+        for index in range(len(marks)):
+            piece = text[cuts[index]:cuts[index + 1]].strip()
+            # Строка-заголовок раздела без текста («Раздел 9. Комментарии …») присоединяется к следующему комментарию.
+            if "\n" not in piece and len(piece) < 160 and index + 1 < len(marks):
+                prefix += piece + "\n"
+                continue
+            pieces.append(prefix + piece)
+            prefix = ""
+        for piece in pieces:
+            lines = [line.strip() for line in piece.split("\n") if line.strip()]
+            heading = next((line for line in lines if re.match(r"(?i)комментари[йи]\s+[IVXLC]+\.", line)), lines[0])
+            heading = re.sub(r"^Раздел\s+\d+\.\s*Комментари\w*[^К]*(?=Комментари)", "", heading).strip()
+            if re.fullmatch(r"(?i)комментари[йи]\s+[IVXLC]+\.?", heading):
+                at = next((i for i, line in enumerate(lines) if line.endswith(heading)), -1)
+                after = lines[at + 1:] if at >= 0 else []
+                if after:
+                    heading += " " + re.sub(r"^ч\.\s*\d+\s*", "", after[0])
+            out.append({**chunk, "article": None, "heading": heading[:150], "text": piece, "commentary": True})
+    return out
 
 
 def all_chunks(laws: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -2332,7 +2484,7 @@ def contains_article_number(
 
 SEARCH_STOPWORDS = {
     "за", "на", "во", "от", "для", "при", "про", "из", "ли", "или", "не", "но",
-    "какая", "какой", "какие", "какое", "какую", "можно", "нужно", "сколько",
+    "какая", "какой", "какие", "какое", "какую", "можно", "нужно", "сколько", "можем", "можете", "могут",
     "дадут", "дают", "грозит", "предусмотрено", "предусмотрена", "предусмотрен", "предусмотрены",
     "меня", "мне", "мной", "мое", "мой", "моя", "мои", "моих", "мы", "нас", "нам",
     "его", "ее", "их", "ему", "им", "свой", "своя", "свое", "свои", "считается",
@@ -3055,6 +3207,11 @@ LOGIC_PATTERNS = [
     re.compile(r"\bпочему\b|\bзачем\b|\bкакой\s+смысл\b|\bв\s+чем\s+смысл\b|\bтак\s+ли\b|\bсчитается\s+ли\b|\bможно\s+ли\s+считать\b"),
     re.compile(r"\b(?:могу|мог|должен|вправе|обязан|имею\s+право)\s+ли\s+я\b|\bли\s+я\s+(?:могу|вправе|должен|обязан)\b"),
     re.compile(r"\b(?:мне\s+отказали|мне\s+не\s+дали|мне\s+не\s+разрешили|меня\s+не\s+пускают|не\s+пускают|не\s+хочет\s+отвечать|отказывается)\b"),
+    # «Можно ли тазернуть, если он убегает», «может ли прокурор отпустить, если задержание незаконное»: условие идёт после вопроса.
+    re.compile(r"\b(?:можно|может|могут|можем|могу|вправе|нужно|надо|должен|должны|обязан|обязаны|разрешено|допускается)\s+ли\b.{2,200}\b(?:если|когда|без|при\s+том|хотя|даже)\b"),
+    re.compile(r"\b(?:имеет|имеют|имеешь|имею)\s+ли\b.{0,40}\bправо\b|\bвправе\s+ли\b"),
+    re.compile(r"\b(?:это|так)\s+(?:законно|незаконно|правомерно|неправомерно|нарушение|допустимо|можно)\b"),
+    re.compile(r"\b(?:кто\s+прав|чья\s+(?:юрисдикция|ответственность)|кто\s+(?:должен|обязан|вправе))\b"),
 ]
 
 
@@ -3128,6 +3285,7 @@ def load_knowledge() -> list[dict[str, Any]]:
                 "howto": str(entry.get("howto") or ""),
                 "structure_topic": str(entry.get("structure_topic") or ""),
                 "with_structure_powers": bool(entry.get("with_structure_powers", True)),
+                "roles": [str(r).strip().lower() for r in entry.get("roles", []) if str(r).strip()],
             })
     except (OSError, ValueError, AttributeError):
         cards = []
@@ -3140,7 +3298,7 @@ def _keyword_hit(tokens: list[str], keyword: str) -> bool:
     return bool(parts) and all(any(_token_matches(token, part) for token in tokens) for part in parts)
 
 
-def select_cards(text: str, planner_ids: list[str] | None = None, limit: int = 2) -> list[dict[str, Any]]:
+def select_cards(text: str, planner_ids: list[str] | None = None, limit: int = 2, structure_id: str = "") -> list[dict[str, Any]]:
     """Карточки для вопроса. Если их выбрал аналитик запроса, берём только их; иначе подбираем по ключевым словам."""
     cards = load_knowledge()
     if not cards:
@@ -3150,7 +3308,20 @@ def select_cards(text: str, planner_ids: list[str] | None = None, limit: int = 2
     if chosen:
         return chosen[:limit]
     tokens = re.findall(r"[a-zа-я0-9]+", norm(text))
-    scored = [(sum(_keyword_hit(tokens, kw) for kw in card["keywords"]), card) for card in cards]
+    structure_id = (structure_id or "").strip().lower()
+
+    def role_bonus(card: dict[str, Any]) -> float:
+        # Карточки «для адвоката» / «для прокурора»: своей структуре +0.5 (при равенстве), чужой −1 (не исключаем совсем).
+        roles = card.get("roles") or []
+        if not roles or not structure_id:
+            return 0
+        return 0.5 if structure_id in roles else -1
+
+    scored = []
+    for card in cards:
+        hits = sum(_keyword_hit(tokens, kw) for kw in card["keywords"])
+        if hits > 0:
+            scored.append((hits + role_bonus(card), card))
     scored = [pair for pair in scored if pair[0] > 0]
     scored.sort(key=lambda pair: -pair[0])
     return [card for _score, card in scored[:limit]]
@@ -3655,6 +3826,35 @@ async def api_status():
     }
 
 
+def quick_list_for(structure_id: str, fallback: list[str]) -> list[dict[str, Any]]:
+    """Для кнопок: {id, q}. Если для структуры есть готовые ответы — id заполнен, иначе кнопка задаёт обычный вопрос."""
+    data = load_quick()
+    ids = [i for i in data["structures"].get(structure_id, []) if i in data["items"]]
+    if ids:
+        return [{"id": i, "q": str(data["items"][i].get("q") or i)} for i in ids]
+    return [{"id": "", "q": str(q)} for q in fallback]
+
+
+@app.get("/api/quick")
+async def api_quick(id: str, request: Request, structure: str = ""):
+    """Готовый ответ быстрого вопроса: без ИИ, без поиска, квота не тратится."""
+    principal = require_principal(request)
+    ensure_structure_allowed(principal, structure)
+    if not request_allowed(client_ip(request)):
+        raise HTTPException(status_code=429, detail="Слишком много запросов. Попробуйте через минуту.")
+    data = load_quick()
+    item = data["items"].get(id)
+    if not item or id not in data["structures"].get(structure, []):
+        raise HTTPException(status_code=404, detail="Готовый ответ не найден.")
+    answer = str(item.get("answer") or "").strip()
+    tail = str((item.get("tails") or {}).get(structure) or "").strip()
+    if tail:
+        answer += "\n\n" + tail
+    _ANALYTICS["quick_answer"] += 1
+    return {"answer": answer, "question": str(item.get("q") or ""), "sources": quick_sources(item), "deterministic": True,
+            "quick": True, "structure": structure, "effective_mode": "quick", "cached": False}
+
+
 @app.get("/api/structures")
 async def api_structures(request: Request):
     """Список структур для переключателя: id, название, готова ли база, сколько документов."""
@@ -3671,7 +3871,7 @@ async def api_structures(request: Request):
             "full_name": item["full_name"],
             "ready": bool(loaded),
             "documents": len(loaded),
-            "quick": item.get("quick", []),
+            "quick": quick_list_for(item["id"], item.get("quick", [])),
         })
     return {"structures": result}
 
@@ -3751,6 +3951,94 @@ async def api_laws(request: Request):
 
 
 _LAWS_META_CACHE: dict[str, Any] = {"checksum": None, "docs": []}
+
+
+# Быстрый доступ: документ целиком списком статей (без ИИ). Порядок — как в тексте закона.
+QUICK_DOCS: list[tuple[str, str]] = [
+    ("konstitysiya", "Конституция"),
+    ("dk", "Дорожный кодекс"),
+    ("yk", "Уголовный кодекс"),
+    ("pk", "Процессуальный кодекс"),
+    ("koap", "КоАП"),
+]
+_DOC_CACHE: dict[str, Any] = {"checksum": None, "docs": {}}
+
+
+def _doc_allowed(principal: dict[str, Any] | None, doc_id: str) -> bool:
+    if principal is None or "*" in principal["structures"]:
+        return True
+    structures = load_structures()
+    return any(doc_id in (structures.get(sid) or {}).get("docs", []) for sid in principal["structures"])
+
+
+def build_doc_view(doc_id: str) -> dict[str, Any] | None:
+    laws = load_db()
+    checksum = _DB_CACHE.get("checksum")
+    if _DOC_CACHE["checksum"] != checksum:
+        _DOC_CACHE.update({"checksum": checksum, "docs": {}})
+    if doc_id in _DOC_CACHE["docs"]:
+        return _DOC_CACHE["docs"][doc_id]
+    law = next((item for item in laws if str(item.get("doc_id") or "") == doc_id), None)
+    if law is None:
+        return None
+    items: list[dict[str, Any]] = []
+    for chunk in all_chunks(laws):
+        if chunk.get("doc_id") != doc_id or chunk.get("mention_only"):
+            continue
+        text = str(chunk.get("text") or "").strip()
+        if not text:
+            continue
+        article = chunk.get("article")
+        heading = str(chunk.get("heading") or "").strip()
+        if not heading:
+            heading = f"Статья {article}" if article else text.split("\n", 1)[0][:160]
+        items.append({
+            "article": str(article) if article is not None else "",
+            "heading": heading,
+            "text": text,
+            "commentary": bool(chunk.get("commentary")),
+        })
+    view = {
+        "doc_id": doc_id,
+        "title": str(law.get("title") or law.get("document") or doc_id),
+        "revision": str(law.get("revision_label") or ""),
+        "count": sum(1 for item in items if item["article"]),
+        "articles": items,
+    }
+    _DOC_CACHE["docs"][doc_id] = view
+    return view
+
+
+@app.get("/api/quick_docs")
+async def api_quick_docs(request: Request):
+    """Список документов для блока «Быстрый доступ» (только те, что есть в базе и доступны ключу)."""
+    principal = require_principal(request)
+    laws = load_db()
+    present = {str(item.get("doc_id") or ""): item for item in laws}
+    docs = []
+    for doc_id, label in QUICK_DOCS:
+        if doc_id in present and _doc_allowed(principal, doc_id):
+            docs.append({"doc_id": doc_id, "label": label,
+                         "title": str(present[doc_id].get("title") or label),
+                         "revision": str(present[doc_id].get("revision_label") or "")})
+    return {"docs": docs}
+
+
+@app.get("/api/doc")
+async def api_doc(id: str, request: Request):
+    """Документ целиком: список статей «Статья N. Название» с текстом. Квоту вопросов не тратит."""
+    principal = require_principal(request)
+    doc_id = (id or "").strip().lower()[:60]
+    if not re.fullmatch(r"[a-z0-9_]+", doc_id or "-"):
+        raise HTTPException(status_code=400, detail="Неверный идентификатор документа.")
+    if not _doc_allowed(principal, doc_id):
+        raise HTTPException(status_code=403, detail="Ваш ключ не даёт доступа к этому документу.")
+    if not request_allowed(client_ip(request)):
+        raise HTTPException(status_code=429, detail="Слишком много запросов. Попробуйте через минуту.")
+    view = build_doc_view(doc_id)
+    if view is None:
+        raise HTTPException(status_code=404, detail="Документ не найден в базе.")
+    return view
 
 
 @app.get("/api/laws_meta")
@@ -3953,7 +4241,7 @@ async def api_ask(payload: AskRequest, request: Request):
 
     cards: list[dict[str, Any]] | None = []
     if power_question:
-        cards = select_cards(search_question, (plan or {}).get("cards")) if load_knowledge() else None
+        cards = select_cards(search_question, (plan or {}).get("cards"), structure_id=str((structure or {}).get("id") or "")) if load_knowledge() else None
         results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question or cite_question or logic_question or steps_question)
     hints = cards_hint(cards or [])
     search_ms = int((time.perf_counter() - search_started) * 1000)
@@ -4460,6 +4748,14 @@ def groq_answer(
             "4) Если в вопросе предложено действие («выдать рекомендацию», «отпустить»), проверь, есть ли оно в нормах у этой роли: если акта или права "
             "в базе нет, прямо скажи это и предложи то, что нормы дают. 5) Номера статей, частей, сроки, суммы и названия актов бери только из источников; "
             "рассуждать можно, выдумывать нормы нельзя. 6) Не подменяй один вопрос другим: отвечай на то, что спросили. "
+            "7) Проверяй условия нормы по пунктам: кто вправе (субъект), при каком основании, в какой срок, в каком порядке. "
+            "Если хотя бы одно условие по фактам вопроса не выполнено, ответ «Нет» или «Только при условии …», и назови невыполненное условие. "
+            "8) Если от факта, которого нет в вопросе, зависит ответ, не останавливайся и не отвечай «зависит»: дай развилку "
+            "«Если …, то … (ст. N); если …, то … (ст. M)», максимум две ветки. "
+            "9) Если нормы разных документов говорят по-разному, назови обе и скажи, какая из них прямо про эту ситуацию или эту структуру; молча не выбирай. "
+            "10) Игровой сленг (тайзер, ксива, звёзды, трафик-стоп, КПЗ, ФТ, лицуха, медкарта) переведи в термины норм "
+            "(спецсредство, служебное удостоверение, уровень боло-розыска, остановка транспортного средства, лицензия, медицинская карта) "
+            "и в «Ситуации» пиши уже этими терминами. "
         )
     if steps and not advice and not cite:
         format_rules = (
