@@ -1507,7 +1507,7 @@
   "typo": true
  },
  {
-  "q": "mthhjhnpb",
+  "q": "nthhjhbpv",
   "expect": [
    "УК 12.1"
   ],
@@ -2068,5 +2068,164 @@
   "top": 12,
   "advice": true,
   "structure": "lspd"
+ },
+ {
+  "q": "коп не показал ксеву",
+  "expect": [
+   "zakon_o_lssd 9"
+  ],
+  "top": 5,
+  "typo": true
+ },
+ {
+  "q": "тазэр применил",
+  "expect": [
+   "ПК 37"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "отказлся дуть в трубку",
+  "expect": [
+   "ДК 3"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "освидетельствывание водителя",
+  "expect": [
+   "ДК 3"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "обыскали машыну без ордера",
+  "expect": [
+   "ПК 30"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "медкарта лицензя",
+  "expect": [
+   "zakon_oryjie 31"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "дали 3 звезды розыскаа",
+  "expect": [
+   "ПК 39"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "vfcrf cyznm",
+  "expect": [
+   "ПК 16.1"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "rjg yt ghtlcnfdbkcz",
+  "expect": [
+   "zakon_o_lspd 9"
+  ],
+  "top": 5,
+  "typo": true
+ },
+ {
+  "q": "pflth;fybt",
+  "expect": [
+   "ПК 15"
+  ],
+  "top": 5,
+  "typo": true
+ },
+ {
+  "q": "ghjdthrf ljrevtynjd",
+  "expect": [
+   "zakon_o_lspd 16"
+  ],
+  "top": 3,
+  "structure": "lspd",
+  "typo": true
+ },
+ {
+  "q": "ytpfrjyyjt ghjybryjdtybt d ljv",
+  "expect": [
+   "АК 27"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "ytpfrjyyjt pflth;fybt",
+  "expect": [
+   "УК 16.4"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "задержлаи без ордра",
+  "expect": [
+   "ПК 4"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "проверка документов без оснаваний",
+  "expect": [
+   "zakon_o_lspd 16"
+  ],
+  "top": 3,
+  "structure": "lspd",
+  "typo": true
+ },
+ {
+  "q": "зачитать права задержаному",
+  "expect": [
+   "ПК 17"
+  ],
+  "top": 3,
+  "typo": true
+ },
+ {
+  "q": "Можно ли получить лицуху на ствол без медкарты",
+  "expect": [
+   "zakon_oryjie 31"
+  ],
+  "top": 3
+ },
+ {
+  "q": "залезли в дом без разрешения",
+  "expect": [
+   "АК 27"
+  ],
+  "top": 3
+ },
+ {
+  "q": "ему дали 2 звезды",
+  "expect": [
+   "ПК 39"
+  ],
+  "top": 3
+ },
+ {
+  "q": "обнажение оружея в общественом месте",
+  "expect": [
+   "АК 24"
+  ],
+  "top": 3,
+  "typo": true
  }
 ]
