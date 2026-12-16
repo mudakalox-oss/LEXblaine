@@ -327,6 +327,8 @@ html[data-theme="classic"] body{background-image:none}
 .qd .qd-t b{font-size:13.5px;font-weight:600}
 .qd .qd-t small{font-size:11px;color:var(--muted)}
 .qd .act-arr{font-size:20px}
+.cheat-more{margin-top:8px;background:none;border:0;padding:4px 0;font:inherit;font-size:12.5px;color:var(--accent-text,var(--accent));cursor:pointer}
+.cheat-more:hover{text-decoration:underline}
 .result{margin-top:12px}
 .actions-flash{animation:flash 1s}
 @keyframes flash{0%,100%{box-shadow:none}30%{box-shadow:0 0 0 2px var(--accent)}}
@@ -353,6 +355,14 @@ html[data-theme="classic"] body{background-image:none}
 .dv-art.comm .an{color:var(--muted)}
 .dv-art .ab{padding:0 14px 14px;white-space:pre-wrap;font-size:14px;line-height:1.6;color:var(--soft);border-top:1px solid var(--line);padding-top:10px}
 .dv-art mark{background:color-mix(in srgb,var(--accent) 35%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+/* ссылки «ст. N КОД» в ответе и подсветка цитируемой части */
+.artref{display:inline;font:inherit;line-height:inherit;color:var(--accent-text,var(--accent));background:none;border:0;border-bottom:1px dashed currentColor;padding:0;margin:0;cursor:pointer;text-align:inherit;border-radius:0}
+.artref:hover,.artref:focus-visible{border-bottom-style:solid;background:color-mix(in srgb,var(--accent) 12%,transparent);outline:none}
+.part-hl{display:block;background:color-mix(in srgb,var(--accent) 16%,transparent);border-left:3px solid var(--accent);border-radius:4px;padding:4px 8px;margin:4px 0;color:var(--text)}
+.part-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--accent-text,var(--accent));margin-bottom:2px}
+.src-open{display:inline-block;margin:8px 12px 0 0;font:inherit;font-size:12.5px;color:var(--accent-text,var(--accent));background:none;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:999px;padding:4px 12px;cursor:pointer}
+.src-open:hover{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.source-other{font-size:11.5px;color:var(--muted);margin-top:2px}
 .dv-empty{padding:24px;text-align:center;color:var(--muted)}
 body.dv-open{overflow:hidden}
 @media(max-width:900px){
@@ -608,6 +618,12 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
         <h3>Быстрый доступ</h3>
         <div class="qd-list" id="qdList"></div>
       </section>
+      <section class="side-card" id="cheatCard" hidden>
+        <h3>Шпаргалки</h3>
+        <div class="qd-list" id="cheatList"></div>
+        <button type="button" class="cheat-more" id="cheatMore" hidden>Показать все</button>
+        <p class="info-note">Собраны из базы без ИИ, лимит вопросов не тратят.</p>
+      </section>
     </aside>
   </div>
 
@@ -724,7 +740,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     if (current !== id) resetDialog();
     current = id; store.set('lex_structure', id);
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
-    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); quickExpanded = false; renderQuick();
+    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); quickExpanded = false; renderQuick(); loadCheats();
     $('hint').textContent = 'Ctrl + Enter — отправить'; $('hint').classList.remove('warn');
   }
 
@@ -802,14 +818,73 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   setTheme(store.get('bcore_theme'));
 
   // ---------- копирование ответа ----------
-  function setAnswer(text){
+  // ---------- ответ: ссылки «ст. N КОД» ведут в документ ----------
+  const CODE_DOC = {'ПК':'pk','УК':'yk','ДК':'dk','АК':'koap','ГК':'gk','ТК':'tk','ВК':'vk','КОНСТИТУЦИЯ':'konstitysiya'};
+  const CODE_NAME = {pk:'Процессуальный кодекс', yk:'Уголовный кодекс', dk:'Дорожный кодекс', koap:'КоАП', gk:'Гражданский кодекс', tk:'Трудовой кодекс', vk:'Водный кодекс', konstitysiya:'Конституция'};
+  const REF_RE = /(?<![А-Яа-яЁёA-Za-z])(?:(ПК|УК|ДК|АК|ГК|ТК|ВК|КоАП)\s+)?(?:[Сс]т\.?|[Сс]тать[а-яё]*)\s*(\d{1,3}(?:\.\d{1,3}){0,2})(?!\d)(?:,?\s*(?:ч\.?|част[а-яё]*)\s*(\d{1,2})(?!\d))?(?:,?\s*(?:п\.?|пункт[а-яё]*)\s*[\dа-я]{1,2}\)?)?(?:[\s,]*((?:ПК|УК|ДК|АК|ГК|ТК|ВК|КоАП)(?![А-Яа-яЁё])|Конституци[а-яё]*|(?:Процессуальн|Уголовн|Дорожн|Административн|Гражданск|Трудов|Водн)[а-яё]*\s+кодекс[а-яё]*))?/g;
+  let answerRefs = {};   // 'doc|статья' -> [части], по ним подсвечиваются источники
+  function codeOf(word){
+    if (!word) return '';
+    const w = word.toLowerCase();
+    if (w === 'коап' || w.startsWith('административн')) return 'АК';
+    if (w.startsWith('конституц')) return 'КОНСТИТУЦИЯ';
+    const pre = {'процессуальн':'ПК','уголовн':'УК','дорожн':'ДК','гражданск':'ГК','трудов':'ТК','водн':'ВК'};
+    for (const k in pre) if (w.startsWith(k)) return pre[k];
+    return CODE_DOC[word.toUpperCase()] ? word.toUpperCase() : '';
+  }
+  function resolveRef(code, art, sources){
+    if (code) {
+      const src = sources.find(s => s.doc_id && (s.code || '').toUpperCase() === code && String(s.article) === art);
+      const docId = (src && src.doc_id) || CODE_DOC[code];
+      return docId ? {doc: docId, label: (src && src.document) || CODE_NAME[docId] || code} : null;
+    }
+    const hits = sources.filter(s => s.doc_id && !s.mention_only && String(s.article) === art);
+    const docs = [...new Set(hits.map(s => s.doc_id))];
+    return docs.length === 1 ? {doc: docs[0], label: hits[0].document || CODE_NAME[docs[0]] || 'Документ'} : null;
+  }
+  function linkify(parent, text, sources){
+    REF_RE.lastIndex = 0;
+    let last = 0, m;
+    while ((m = REF_RE.exec(text))) {
+      const art = m[2], part = m[3] || '', code = codeOf(m[4] || m[1]);
+      const ref = resolveRef(code, art, sources);
+      if (!ref) continue;
+      const key = ref.doc + '|' + art;
+      if (!answerRefs[key]) answerRefs[key] = [];
+      if (part && !answerRefs[key].includes(part)) answerRefs[key].push(part);
+      parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'artref';
+      b.textContent = m[0].replace(/[\s,]+$/, '');
+      b.title = 'Открыть ' + ref.label + ', статья ' + art + (part ? ', ч. ' + part : '');
+      b.addEventListener('click', () => { if (window.__openDoc) window.__openDoc(ref.doc, ref.label, art, part); });
+      parent.appendChild(b);
+      last = m.index + b.textContent.length;
+      REF_RE.lastIndex = last;
+    }
+    parent.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function setAnswer(text, sources){
     const el = $('answer'); el.textContent = '';
+    answerRefs = {};
+    const list = Array.isArray(sources) ? sources : [];
     String(text).split(/(\*\*[^*\n]+\*\*)/).forEach(part => {
       const m = part.match(/^\*\*([^*\n]+)\*\*$/);
-      if (m) { const b = document.createElement('strong'); b.textContent = m[1]; el.appendChild(b); }
-      else el.appendChild(document.createTextNode(part.replace(/\*\*/g, '')));
+      if (m) { const b = document.createElement('strong'); linkify(b, m[1], list); el.appendChild(b); }
+      else linkify(el, part.replace(/\*\*/g, ''), list);
     });
   }
+  // Диапазон части «ч. N» (или пункта «N.» в Конституции) в тексте статьи: [начало, конец] или null.
+  function partRange(text, part){
+    const esc = String(part).replace(/\./g, '\\.');
+    const re = new RegExp('(^|\\n)[ \\t]*(?:ч\\.\\s*' + esc + '(?![\\d.])|' + esc + '\\.\\s)', 'g');
+    const m = re.exec(text);
+    if (!m) return null;
+    const start = m.index + m[1].length;
+    const next = /\n[ \t]*(?:ч\.\s*\d|\d{1,2}\.\s)/g; next.lastIndex = start + 3;
+    const n = next.exec(text);
+    return [start, n ? n.index : text.length];
+  }
+  window.__partRange = partRange;
   function buildCopyText(){
     if (!lastReply) return '';
     const lines = [lastReply.answer.replace(/\*\*/g, '').trim()];
@@ -920,9 +995,30 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     sum.appendChild(el('div', 'source-title', source.title || 'Источник'));
     const meta = [source.document, source.article ? 'Статья ' + source.article : '', source.mention_only ? 'Упоминание — не текст статьи' : ''].filter(Boolean).join(' · ');
     if (meta) sum.appendChild(el('div', 'source-meta', meta));
+    if (source.other_structure) sum.appendChild(el('div', 'source-other', 'Нормы другой структуры: ' + source.other_structure));
     card.appendChild(sum);
     const body = el('div', 'source-body');
-    body.appendChild(el('div', 'source-text', (source.text || '').slice(0, limit || 1800)));
+    const text = (source.text || '').slice(0, limit || 1800);
+    const parts = (!limit && source.doc_id && source.article && answerRefs[source.doc_id + '|' + source.article]) || [];
+    const box = el('div', 'source-text');
+    // Подсветка части статьи, на которую ссылается ответ («ч. 2»).
+    const ranges = parts.map(p => { const r = partRange(text, p); return r ? {p, r} : null; }).filter(Boolean).sort((a, b) => a.r[0] - b.r[0]);
+    let pos = 0;
+    ranges.forEach(({p, r}) => {
+      if (r[0] < pos) return;
+      box.appendChild(document.createTextNode(text.slice(pos, r[0])));
+      const hl = el('span', 'part-hl'); hl.appendChild(el('span', 'part-tag', 'Цитируется в ответе · ч. ' + p));
+      hl.appendChild(document.createElement('br')); hl.appendChild(document.createTextNode(text.slice(r[0], r[1]).replace(/\n+$/, '')));
+      box.appendChild(hl); pos = r[1];
+    });
+    box.appendChild(document.createTextNode(text.slice(pos)));
+    body.appendChild(box);
+    if (source.doc_id && !source.mention_only) {
+      const open = el('button', 'src-open', 'Открыть в документе'); open.type = 'button';
+      open.addEventListener('click', () => { if (window.__openDoc) window.__openDoc(source.doc_id, source.document || source.title, source.article ? String(source.article) : '', parts[0] || ''); });
+      body.appendChild(open);
+    }
+    if (ranges.length) card.open = true;
     if (source.url && /^https?:\/\//i.test(source.url)) {
       const link = el('a', '', 'Открыть источник'); link.href = source.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
       body.appendChild(link);
@@ -956,7 +1052,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       if (response.status === 401) { location.href = '/login'; return; }
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
-      setAnswer(data.answer || 'Ответ не получен.');
+      setAnswer(data.answer || 'Ответ не получен.', data.sources || []);
       showUnderstanding(data.understanding); showTypos(data.typo_fixes); showVerification(data.verification);
       lastReply = {id: data.response_id, question, answer: data.answer || '', structure: current};
       lastSources = data.sources || []; $('copyBtn').hidden = false; sizeBtns(!data.deterministic && !!(data.sources || []).length);
@@ -1012,7 +1108,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       if (r.status === 401) { location.href = '/login'; return; }
       const data = await r.json();
       if (!r.ok) throw new Error(data.detail || 'нет готового ответа');
-      setAnswer(data.answer || '');
+      setAnswer(data.answer || '', data.sources || []);
       lastReply = {id: '', question: item.q, answer: data.answer || '', structure: current};
       lastSources = data.sources || []; $('copyBtn').hidden = false;
       history.push({q: item.q, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
@@ -1022,6 +1118,59 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
     } catch (error) {
       $('askForm').requestSubmit();  // готового ответа нет (например, старая версия сервера): обычный поиск
+    }
+  }
+  // ---------- шпаргалки по структуре (2.10): из карточек знаний, без ИИ ----------
+  let cheatSeq = 0, cheatAll = false, cheatItems = [];
+  async function loadCheats(){
+    const id = current, seq = ++cheatSeq;
+    if (!id) { $('cheatCard').hidden = true; return; }
+    try {
+      const r = await fetch('/api/cheatsheets?structure=' + encodeURIComponent(id));
+      if (!r.ok) throw new Error('нет шпаргалок');
+      const d = await r.json();
+      if (seq !== cheatSeq) return;
+      cheatItems = Array.isArray(d.items) ? d.items : []; cheatAll = false; renderCheats();
+    } catch (_) { if (seq === cheatSeq) $('cheatCard').hidden = true; }
+  }
+  function renderCheats(){
+    const box = $('cheatList'); box.replaceChildren();
+    (cheatAll ? cheatItems : cheatItems.slice(0, 6)).forEach((it, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'qd'; b.title = it.full_title || it.title;
+      const ab = el('span', 'qd-ab', String(i + 1));
+      const t = el('span', 'qd-t'); t.append(el('b', '', it.title), el('small', '', it.sub || 'шпаргалка'));
+      b.append(ab, t, el('span', 'act-arr', '›'));
+      b.addEventListener('click', () => runCheat(it));
+      box.appendChild(b);
+    });
+    $('cheatCard').hidden = !cheatItems.length;
+    $('cheatMore').hidden = cheatItems.length <= 6;
+    $('cheatMore').textContent = cheatAll ? 'Свернуть' : 'Показать все (' + cheatItems.length + ')';
+  }
+  $('cheatMore').addEventListener('click', () => { cheatAll = !cheatAll; renderCheats(); });
+  async function runCheat(it){
+    if ($('submitBtn').disabled || !current) return;
+    const s = byId(current);
+    $('result').classList.add('show');
+    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; showTypos([]);
+    resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false); $('fb').hidden = true;
+    $('answer').textContent = 'Открываю шпаргалку…';
+    $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
+    $('modeTag').textContent = (s ? s.name + ' · ' : '') + 'ШПАРГАЛКА';
+    try {
+      const r = await fetch('/api/cheatsheet?id=' + encodeURIComponent(it.id) + '&structure=' + encodeURIComponent(current));
+      if (r.status === 401) { location.href = '/login'; return; }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Шпаргалка не найдена.');
+      setAnswer(data.answer || '', data.sources || []);
+      lastReply = {id: '', question: data.question || it.title, answer: data.answer || '', structure: current};
+      lastSources = data.sources || []; $('copyBtn').hidden = false;
+      const sources = data.sources || [];
+      sources.forEach(src => $('sources').appendChild(renderSource(src)));
+      $('sourcesTitle').hidden = !sources.length;
+      $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (error) {
+      $('answer').textContent = error.message || 'Не удалось открыть шпаргалку.'; $('answer').classList.add('error');
     }
   }
   let quickExpanded = false;
@@ -1113,7 +1262,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     if (!(await loadMe())) return;
     const saved = store.get('lex_structure');
     if (byId(saved) && (!allowed || allowed.includes(saved))) current = saved;
-    renderChips(); applyAccent(byId(current)); updateInfo(); updateStructBtn();
+    renderChips(); applyAccent(byId(current)); updateInfo(); updateStructBtn(); loadCheats();
     checkStatus(); loadStructures(); checkLawUpdates();
   })();
 })();
@@ -1127,7 +1276,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     {doc_id:'konstitysiya', label:'Конституция'}, {doc_id:'dk', label:'Дорожный кодекс'},
     {doc_id:'yk', label:'Уголовный кодекс'}, {doc_id:'pk', label:'Процессуальный кодекс'}, {doc_id:'koap', label:'КоАП'}];
   const cache = {};
-  let doc = null, lastFocus = null, timer = 0;
+  let doc = null, lastFocus = null, timer = 0, focus = null;   // focus: {art, part} — куда перейти при открытии из ответа
   const low = t => String(t || '').toLowerCase().replace(/ё/g, 'е');
 
   function renderQuick(list){
@@ -1193,7 +1342,17 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     det.addEventListener('toggle', () => {
       if (det.open && !det.querySelector('.ab')) {
         const body = document.createElement('div'); body.className = 'ab';
-        highlight(body, item.text, words); det.appendChild(body);
+        const range = focus && focus.part && item.article === focus.art && window.__partRange ? window.__partRange(item.text, focus.part) : null;
+        if (range) {
+          highlight(body, item.text.slice(0, range[0]), words);
+          const hl = document.createElement('span'); hl.className = 'part-hl';
+          highlight(hl, item.text.slice(range[0], range[1]).replace(/\n+$/, ''), words); body.appendChild(hl);
+          const rest = document.createElement('span'); highlight(rest, item.text.slice(range[1]), words); body.appendChild(rest);
+          det.appendChild(body);
+          setTimeout(() => hl.scrollIntoView({behavior:'smooth', block:'center'}), 60);
+        } else {
+          highlight(body, item.text, words); det.appendChild(body);
+        }
       }
     });
     return det;
@@ -1224,8 +1383,9 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     list.appendChild(frag);
     list.scrollTop = 0;
   }
-  async function openDoc(id, label){
+  async function openDoc(id, label, art, part){
     lastFocus = document.activeElement;
+    focus = art ? {art: String(art), part: part ? String(part) : ''} : null;
     $('docTitle').textContent = label || 'Документ'; $('docSub').textContent = 'Загрузка…';
     $('docQ').value = ''; $('docCount').textContent = ''; $('docList').replaceChildren();
     $('docView').hidden = false; document.body.classList.add('dv-open');
@@ -1240,13 +1400,23 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       doc = cache[id];
       $('docTitle').textContent = doc.title;
       $('docSub').textContent = doc.revision ? 'Редакция от ' + doc.revision : '';
-      render();
-      if (window.matchMedia('(min-width: 641px)').matches) $('docQ').focus();
+      if (focus && doc.articles.some(a => a.article === focus.art)) {
+        $('docQ').value = focus.art;   // переход из ответа: сразу нужная статья
+        render();
+        const opened = $('docList').querySelector('details[open]');
+        if (opened) opened.scrollIntoView({block:'start'});
+      } else {
+        if (focus) $('docCount').textContent = 'Статья ' + focus.art + ' в этом документе не найдена';
+        render();
+        if (focus) $('docCount').textContent = 'Статья ' + focus.art + ' в этом документе не найдена · статей: ' + doc.articles.filter(a => a.article).length;
+      }
+      if (!focus && window.matchMedia('(min-width: 641px)').matches) $('docQ').focus();
     } catch (err) {
       doc = null; $('docSub').textContent = '';
       const e = document.createElement('div'); e.className = 'dv-empty'; e.textContent = err.message || 'Ошибка загрузки.'; $('docList').appendChild(e);
     }
   }
+  window.__openDoc = (id, label, art, part) => openDoc(id, label, art, part);
   function closeDoc(){
     $('docView').hidden = true; document.body.classList.remove('dv-open');
     if (lastFocus && lastFocus.focus) lastFocus.focus();
