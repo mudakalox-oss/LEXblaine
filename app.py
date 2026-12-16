@@ -3411,8 +3411,9 @@ def clean_history(turns: Any) -> list[dict[str, str]]:
     for turn in list(turns or [])[-3:]:
         q = str(getattr(turn, "q", "") or (turn.get("q") if isinstance(turn, dict) else "") or "").strip()[:500]
         a = str(getattr(turn, "a", "") or (turn.get("a") if isinstance(turn, dict) else "") or "").strip()[:800]
+        sit = str(getattr(turn, "s", "") or (turn.get("s") if isinstance(turn, dict) else "") or "").strip()[:600]
         if q:
-            cleaned.append({"q": q, "a": a})
+            cleaned.append({"q": q, "a": a, "s": sit})
     return cleaned
 
 
@@ -3423,16 +3424,55 @@ def heuristic_standalone(question: str, history: list[dict[str, str]]) -> str:
     n_words = len(words(question))
     if extract_article(question):
         return question
-    if n_words <= 8 and (FOLLOWUP_RE.search(norm(question)) or n_words <= 3):
-        return f"{history[-1]['q']} {question}"
+    q_norm = norm(question)
+    continues = bool(re.match(r"^(?:а|и|если|тогда|ну|то есть|значит|ещё|еще)\b", q_norm))
+    asks_next = bool(re.match(r"^(?:можно ли|нужно ли|надо ли|обязан ли|вправе ли|имеет ли|что делать|что ему|что мне|какой срок|какое наказание|сколько дадут|за что)\b", q_norm))
+    if (n_words <= 10 and FOLLOWUP_RE.search(q_norm)) or n_words <= 3 or (n_words <= 14 and continues) or (n_words <= 8 and asks_next):
+        # Чат: берём уже собранную «ситуацию» прошлых реплик (s), а не только прошлый вопрос.
+        base = (history[-1].get("s") or history[-1]["q"]).strip()
+        return f"{base[-420:]} {question}".strip()
     return question
+
+
+COMPOUND_SPLIT_RE = re.compile(
+    r"(?:[;?!]+\s+|\.\s+(?=[А-ЯЁA-Z])"
+    r"|,?\s+(?:а также|а ещё|а еще|и ещё|и еще|плюс|при этом|кроме того|заодно|и одновременно|а ещё и)\s+"
+    r"|,?\s+(?:а|и)\s+(?=(?:что|как|можно ли|нужно ли|надо ли|вправе ли|обязан ли|имеет ли|сколько|какое|какой|какая|какие|кто|когда|куда|почему|за что)\b))",
+    re.IGNORECASE,
+)
+
+
+def split_compound(text: str, max_parts: int = 3) -> list[str]:
+    """Без ИИ: делит составной вопрос («задержал за X; можно ли обыскать и сколько срок?») на части.
+    Делит только по явным границам и только если каждая часть — самостоятельный вопрос (3+ слов)."""
+    text = (text or "").strip()
+    if len(words(text)) < 8 or extract_article(text):
+        return [text] if text else []
+    pieces = [p.strip(" ,.;?!") for p in COMPOUND_SPLIT_RE.split(text) if p and p.strip(" ,.;?!")]
+    parts: list[str] = []
+    for piece in pieces:
+        if parts and len(words(piece)) < 3:
+            parts[-1] = f"{parts[-1]} {piece}"      # слишком короткий обрывок приклеиваем к предыдущей части
+        else:
+            parts.append(piece)
+    if len(parts) > 1 and len(words(parts[0])) < 3:
+        parts = [f"{parts[0]} {parts[1]}"] + parts[2:]
+    if len(parts) < 2:
+        return [text]
+    return parts[:max_parts] if len(parts) <= max_parts else parts[: max_parts - 1] + [" ".join(parts[max_parts - 1:])]
 
 
 def history_text(history: list[dict[str, str]]) -> str:
     if not history:
         return ""
-    last = history[-1]
-    return f"Предыдущий вопрос: {last['q']}\nПредыдущий ответ (кратко): {last['a'][:500]}"
+    if len(history) == 1:
+        last = history[-1]
+        return f"Предыдущий вопрос: {last['q']}\nПредыдущий ответ (кратко): {last['a'][:500]}"
+    lines = ["Ход диалога (учитывай ситуацию из прошлых реплик, не повторяй их дословно):"]
+    for index, turn in enumerate(history[-3:], start=1):
+        is_last = index == len(history[-3:])
+        lines.append(f"Вопрос {index}: {turn['q']}\nОтвет {index} (кратко): {turn['a'][:500 if is_last else 250]}")
+    return "\n".join(lines)
 
 
 # ------------------------------------------------------------
@@ -4105,6 +4145,7 @@ def record_timing(name: str, elapsed: float) -> None:
 class Turn(BaseModel):
     q: str = Field(default="", max_length=500)
     a: str = Field(default="", max_length=800)
+    s: str = Field(default="", max_length=600)   # «ситуация»: как сервер понял этот вопрос с учётом прошлых
 
 
 class AskRequest(BaseModel):
@@ -4670,9 +4711,34 @@ async def api_ask(payload: AskRequest, request: Request):
                     results = retry
                     _ANALYTICS["rewrite_used"] += 1
 
+    # Составной вопрос: каждая часть ищется отдельно, нормы и карточки частей объединяются.
+    compound_parts: list[str] = [] if (article_request or pure_lookup) else split_compound(search_question)
+    if len(compound_parts) < 2:
+        compound_parts = []
+    else:
+        power_question = True
+        if mode == "auto":
+            effective_mode = "deep"
+        part_lists = [results]
+        for part in compound_parts:
+            part_found, _ = search_chunks(part, chunks, limit=result_limit, allowed_docs=allowed_docs, boost_docs=boost_map or None)
+            if part_found:
+                part_lists.append(part_found)
+        merged_parts = merge_results(part_lists, result_limit + 2)
+        if merged_parts:
+            results = merged_parts
+        _ANALYTICS["compound_questions"] += 1
+
     cards: list[dict[str, Any]] | None = []
     if power_question:
-        cards = select_cards(search_question, (plan or {}).get("cards"), structure_id=str((structure or {}).get("id") or "")) if load_knowledge() else None
+        _sid = str((structure or {}).get("id") or "")
+        cards = select_cards(search_question, (plan or {}).get("cards"), structure_id=_sid) if load_knowledge() else None
+        if cards is not None and compound_parts:
+            seen_cards = {c["id"] for c in cards}
+            for part in compound_parts:
+                for card in select_cards(part, None, structure_id=_sid):
+                    if card["id"] not in seen_cards and len(cards) < 4:
+                        cards.append(card); seen_cards.add(card["id"])
         results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question or cite_question or logic_question or steps_question)
     other_structures: list[str] = []
     if power_question and not article_request:
@@ -4683,6 +4749,10 @@ async def api_ask(payload: AskRequest, request: Request):
     if other_structures:
         hints += (" В вопросе названа другая структура (" + ", ".join(other_structures) + "): её полномочия добавлены в источники. "
                   "Раздели в ответе, что вправе она и что вправе пользователь, и не приписывай одной структуре полномочия другой.")
+    if compound_parts:
+        hints += (" Вопрос составной. Ответь отдельно на каждую часть, по порядку: "
+                  + " | ".join(f"({i}) {part}" for i, part in enumerate(compound_parts, 1))
+                  + ". К каждой части — своя норма. Если для части нормы нет в источниках, так и напиши, не додумывай.")
     search_ms = int((time.perf_counter() - search_started) * 1000)
     _ANALYTICS["requests"] += 1
     _ANALYTICS["response_cache_misses"] += 1
@@ -4888,7 +4958,8 @@ async def api_ask(payload: AskRequest, request: Request):
                          "standalone": search_question, "intent": (plan or {}).get("intent"), "subject": (plan or {}).get("subject"),
                          "action": (plan or {}).get("action"), "queries": (plan or {}).get("queries", []),
                          "docs": (plan or {}).get("docs", []), "cards": [c["id"] for c in (cards or [])],
-                     } if (plan or cards or search_question != question) else None),
+                         "parts": compound_parts,
+                     } if (plan or cards or compound_parts or search_question != question) else None),
                      "timings_ms": {"search": search_ms, "planner": plan_ms, "groq": groq_ms, "total": int((time.perf_counter() - started) * 1000)}}
     # Ответ при сбое ИИ не кэшируем, чтобы после восстановления пользователь получил нормальный ответ.
     if not ai_error and not history:
