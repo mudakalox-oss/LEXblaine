@@ -889,6 +889,7 @@ def run_golden() -> dict[str, Any]:
                 found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost_map or None)
                 cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
                 found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
+                found = add_mentioned_structures(standalone, chunks, found, structure_obj)[0]
             else:
                 found, _req = search_chunks(standalone, chunks, limit=max(8, top_n), allowed_docs=allowed, boost_docs=boost_map or None)
         except Exception as exc:
@@ -952,6 +953,8 @@ def quick_sources(item: dict[str, Any]) -> list[dict[str, Any]]:
             "url": str(chunk.get("url") or ""),
             "text": str(chunk.get("text") or "")[:4000],
             "mention_only": False,
+            "doc_id": str(chunk.get("doc_id") or ""),
+            "code": str(chunk.get("code") or infer_code(chunk) or ""),
         })
     return result
 
@@ -1011,6 +1014,7 @@ def run_logic_tests() -> dict[str, Any]:
             found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost or None)
             cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
             found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
+            found = add_mentioned_structures(standalone, chunks, found, structure_obj)[0]
             answer, error = groq_answer(
                 question, found, "concise", "deep", GROQ_DEEP_MODEL, "base", name, True,
                 cards_hint(cards or []), "", "", "", False, False, True)
@@ -2606,7 +2610,7 @@ def _vocab_for(chunks: list[dict[str, Any]]) -> dict[str, Any]:
 # Слова, которых нет в базе, но которые заведены как сленг (тезаурус, алиасы), не трогаем.
 # ------------------------------------------------------------
 _TYPO: dict[str, Any] = {"checksum": None, "freq": {}, "by_len": {}, "stems": frozenset(), "protected": (), "prefixes": frozenset(), "pf": {}}
-_LAYOUT_EN2RU = dict(zip("qwertyuiopasdfghjklzxcvbnm", "йцукенгшщзфывапролджячсмить"))
+_LAYOUT_EN2RU = dict(zip("qwertyuiopasdfghjklzxcvbnm", "йцукенгшщзфывапролдячсмить"))  # исправлено: раньше лишняя «ж» сдвигала z..m
 _LAYOUT_PUNCT = {"[": "х", "]": "ъ", ";": "ж", "'": "э", ",": "б", ".": "ю", "`": "ё"}
 _LATIN_OK = {"lspd", "lssd", "fib", "usss", "sang", "saspa", "gta", "gta5", "rp", "nrp", "dm", "rdm", "vdm", "ooc", "ic", "id", "vip", "dc", "ng", "pd", "sa", "ls", "bcso"}
 
@@ -2824,6 +2828,24 @@ def correct_typos(text: str, chunks: list[dict[str, Any]]) -> tuple[str, list[tu
                 changes.append((run, converted))
                 return converted
         return run
+    # Вся фраза набрана в английской раскладке («gjujyz pf vfibyjq»): переводим и короткие слова, если большинство длинных
+    # после перевода оказываются русскими словами из базы.
+    if not re.search(r"[А-Яа-яЁё]", text):
+        latin_words = re.findall(r"[A-Za-z][A-Za-z\[\];',.`]*", text)
+        long_words = [w for w in latin_words if len(re.sub(r"[^a-z]", "", w.lower())) >= 4 and w.lower() not in _LATIN_OK]
+        known = sum(1 for w in long_words if any(_known_word(c, index) for c in _layout_candidates(w.lower())))
+        if long_words and known * 2 >= len(long_words) and known >= 1:
+            def whole_fix(match: re.Match[str]) -> str:
+                run = match.group(0)
+                if run.lower() in _LATIN_OK or run.isupper() and len(run) <= 5:
+                    return run
+                cands = _layout_candidates(run.lower())
+                if not cands:
+                    return run
+                converted = next((c for c in cands if _known_word(c, index)), cands[-1])
+                changes.append((run, converted))
+                return converted
+            text = re.sub(r"[A-Za-z][A-Za-z\[\];',.`]*", whole_fix, text)
     text = re.sub(r"[A-Za-z][A-Za-z\[\];',.`]{3,}", layout_fix, text)
 
     # 2) Склеить разорванные слова: «за держание» -> «задержание».
@@ -3118,8 +3140,54 @@ def search_chunks(
     # Combined lexical + fuzzy retrieval. If a code is specified but no article number,
     # only return candidates from that code. For broad queries require a minimum score
     # to avoid confidently presenting unrelated law articles.
-    ranked = [item for item in ranked if item.get("score", 0) >= 8.0 and retrieval_terms(scoring_question) & stems(str(item.get("heading", "") + " " + item.get("text", "")))]
+    pinned_keys = apply_article_pins(question, ranked)
+    ranked = [item for item in ranked if (item.get("doc_id"), str(item.get("article") or "")) in pinned_keys
+              or (item.get("score", 0) >= 8.0 and retrieval_terms(scoring_question) & stems(str(item.get("heading", "") + " " + item.get("text", ""))))]
     return ranked[:limit], article_request
+
+
+# Закрепление: устойчивые фразы (часто сленг) сразу ведут к статье, которая прямо отвечает на вопрос.
+# Ключевые слова как в карточках: «+» — все части, префиксы, «$» — точное слово. Берутся только статьи,
+# доступные выбранной структуре (остальные просто не найдутся в выдаче).
+ARTICLE_PINS: list[tuple[list[str], list[tuple[str, str]]]] = [
+    (["медкарт+лиценз", "медкарт+лицух", "медкарт+ствол", "медкарт+оруж", "медицинск+карт+лиценз", "медицинск+карт+оруж"], [("zakon_oryjie", "31")]),
+    (["ксив", "не+представил", "представиться", "представился", "служебн+удостоверени+показ", "не+показал+удостоверени"], [("zakon_o_lspd", "9"), ("zakon_o_lssd", "9")]),
+    (["трубк", "дуть$", "дунуть", "алкотест", "освидетельств", "продуть"], [("dk", "3")]),
+    (["звезд", "звёзд", "уровень+розыск", "уровни+розыск"], [("pk", "39")]),
+    (["снять+маск", "маск+снять", "сним+маск", "балаклав", "средств+маскировк"], [("pk", "16.1")]),
+    (["тайзер", "тазер", "тейзер", "тазерн", "тайзерн", "тейзерн"], [("pk", "37")]),
+    (["барыг+ствол", "барыж+ствол", "барыг+оруж", "барыж+оруж", "торгует+ствол", "продает+ствол", "продаёт+ствол", "сбыт+оруж"], [("yk", "12.8")]),
+    (["проник+дом", "проник+жилищ", "залез+в+дом", "залезли+в+дом", "вломил+в+дом", "ворвал+в+дом"], [("koap", "27")]),
+    (["проверк+документ", "проверить+документ", "проверять+документ", "проверил+документ"], [("zakon_o_lspd", "16"), ("zakon_o_lssd", "16")]),
+]
+
+
+def apply_article_pins(question: str, ranked: list[dict[str, Any]]) -> set[tuple[Any, str]]:
+    """Поднимает закреплённые статьи в начало выдачи. Возвращает ключи (doc_id, статья), которые закреплены."""
+    if not ranked:
+        return set()
+    tokens = re.findall(r"[a-zа-я0-9]+", norm(question))
+    if not tokens:
+        return set()
+    targets: list[tuple[str, str]] = []
+    for keywords, refs in ARTICLE_PINS:
+        if any(_keyword_hit(tokens, kw) for kw in keywords):
+            targets.extend(ref for ref in refs if ref not in targets)
+    if not targets:
+        return set()
+    top = max(float(item.get("score", 0) or 0) for item in ranked)
+    by_key = {(item.get("doc_id"), str(item.get("article") or "")): item for item in ranked if not item.get("mention_only")}
+    pinned: set[tuple[Any, str]] = set()
+    for position, key in enumerate(targets):
+        item = by_key.get(key)
+        if item is None:
+            continue
+        item["score"] = max(float(item.get("score", 0) or 0), top + 1.0 - 0.01 * position)
+        item["pinned"] = True
+        pinned.add(key)
+    if pinned:
+        ranked.sort(key=lambda item: item["score"], reverse=True)
+    return pinned
 
 
 STRUCTURE_BOOST = float(os.getenv("LEX_STRUCTURE_BOOST", "30"))
@@ -3619,6 +3687,259 @@ def best_overlap_source(question: str, results: list[dict[str, Any]]) -> tuple[d
     return None, []
 
 
+
+# ---------- 1.6: в вопросе названа другая структура ----------
+STRUCTURE_MENTION_RE: dict[str, re.Pattern[str]] = {
+    "lspd": re.compile(r"(?i)\blspd\b|лспд|полици\w* лос-сантос|департамент\w* полиции"),
+    "lssd": re.compile(r"(?i)\blssd\b|лссд|шериф"),
+    "fib": re.compile(r"(?i)\bfib\b|\bфиб\w*|федеральн\w* расследовательск"),
+    "sang": re.compile(r"(?i)\bsang\b|\bсанг\b|национальн\w* гварди|\bнг\b|нацгвард"),
+    "usss": re.compile(r"(?i)\busss\b|секретн\w* служб|\bусс+\b"),
+    "prokuratura": re.compile(r"(?i)прокурор|прокуратур"),
+    "advokatura": re.compile(r"(?i)адвокат"),
+    "licenser": re.compile(r"(?i)лицензер|лицензионн\w* центр"),
+}
+
+
+def mentioned_structures(question: str, own_id: str = "") -> list[str]:
+    """Другие структуры, названные в вопросе (не больше двух, в порядке появления)."""
+    found: list[tuple[int, str]] = []
+    for sid, pattern in STRUCTURE_MENTION_RE.items():
+        if sid == own_id:
+            continue
+        match = pattern.search(question or "")
+        if match and sid == "advokatura" and re.search(
+                r"(?i)(?:треб\w*|позвать|вызв\w*|предостав\w*|прав\w* на|звон\w*|без|нужен|дать)\s+(?:\w+\s+)?адвокат", question or ""):
+            continue  # «требует адвоката» это право задержанного, а не вопрос о полномочиях Адвокатуры
+        if match:
+            found.append((match.start(), sid))
+    return [sid for _pos, sid in sorted(found)][:2]
+
+
+def add_mentioned_structures(
+    question: str,
+    chunks: list[dict[str, Any]],
+    results: list[dict[str, Any]],
+    structure: dict[str, Any] | None,
+    per_structure: int = 2,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Если вопрос касается другой структуры («что может прокурор, если LSPD задержал…»), добавляет в выдачу её полномочия
+    (power_refs из structures.json), по 2 нормы на структуру, после первых опорных норм. Возвращает (выдача, имена структур)."""
+    own_id = str((structure or {}).get("id") or "")
+    others = mentioned_structures(question, own_id)
+    if not others:
+        return results, []
+    structures = load_structures()
+    present = {(item.get("doc_id"), str(item.get("article") or ""), item.get("heading")) for item in results}
+    extra: list[dict[str, Any]] = []
+    names: list[str] = []
+    for sid in others:
+        other = structures.get(sid) or {}
+        added = 0
+        for ref in other.get("power_refs") or []:
+            if added >= per_structure:
+                break
+            doc_id = str(ref.get("doc") or "").lower()
+            chunk = None
+            for candidate in chunks:
+                if candidate.get("doc_id") != doc_id or candidate.get("mention_only"):
+                    continue
+                if ref.get("article") is not None and str(candidate.get("article") or "") == str(ref.get("article")):
+                    chunk = candidate
+                    break
+                if ref.get("heading") and str(ref["heading"]).lower() in str(candidate.get("heading") or "").lower():
+                    chunk = candidate
+                    break
+            if chunk is None:
+                continue
+            key = (chunk.get("doc_id"), str(chunk.get("article") or ""), chunk.get("heading"))
+            if key in present:
+                added += 1
+                continue
+            present.add(key)
+            item = dict(chunk)
+            item["code"] = item.get("code") or infer_code(item)
+            item["score"] = max(float(item.get("score", 0) or 0), 40.0)
+            item["anchor"] = True
+            item["other_structure"] = other.get("name") or sid
+            extra.append(item)
+            added += 1
+        if added:
+            names.append(str(other.get("name") or sid))
+    if not extra:
+        return results, names
+    position = min(4, len(results))
+    return results[:position] + extra + results[position:], names
+
+
+# ---------- 2.3: каркас ответа по роли ----------
+POLICE_IDS = {"lspd", "lssd", "fib", "sang", "usss", "saspa"}
+ROLE_FOCUS: dict[str, str] = {
+    "police": (
+        "КАРКАС ДЛЯ СОТРУДНИКА СИЛОВОЙ СТРУКТУРЫ: в выводе отвечай на «вправе ли я / на каком основании / в каком порядке», "
+        "называй основание действия, обязательную процедуру (представиться, зачитать права, оформить) и что сделает действие незаконным. "
+    ),
+    "адвокатура": (
+        "КАРКАС ДЛЯ АДВОКАТА: в выводе ищи, какие права клиента или адвоката нарушены, какая процедура не соблюдена, "
+        "что из этого следует (освобождение, недопустимость доказательства, жалоба) и куда обращаться. "
+    ),
+    "прокуратура": (
+        "КАРКАС ДЛЯ ПРОКУРОРА: в выводе отвечай, законно ли действие проверяемого сотрудника или органа, какую меру реагирования "
+        "дают нормы прокурору (проверка, предписание, представление, освобождение, возбуждение дела) и в какой срок. "
+    ),
+    "лицензер": (
+        "КАРКАС ДЛЯ ЛИЦЕНЗЕРА: в выводе отвечай, можно ли выдать, отказать, приостановить или аннулировать лицензию, "
+        "какие документы и условия нужны по регламенту и что является основанием для отказа. "
+    ),
+}
+
+
+def role_focus(structure_name: str) -> str:
+    key = (structure_name or "").strip().lower()
+    if key in POLICE_IDS:
+        return ROLE_FOCUS["police"]
+    return ROLE_FOCUS.get(key, "")
+
+
+# ---------- 2.4: санкция всегда с цифрами ----------
+SANCTION_Q_RE = re.compile(
+    r"(?i)что\s+будет|что\s+грозит|грозит|наказан|наказыва|сколько\s+(?:дадут|дают|лет|суток|штраф)|какой\s+штраф|"
+    r"какое\s+наказ|санкци|посадят|срок\s+за|штраф\s+за|статья\s+за")
+SANCTION_NUM_RE = re.compile(r"(?i)\$\s?\d|\d[\d.,\s]*\$|\d+\s*(?:лет|год|суток|сутки|месяц|час)|штраф\w*\s+(?:в\s+размере\s+)?(?:от|до)\s+\$?\d")
+
+
+def article_sanctions(item: dict[str, Any]) -> list[str]:
+    """Строки санкций статьи по частям: «ч. 1 — от 3 до 5 лет…»."""
+    out: list[str] = []
+    part = ""
+    for line in str(item.get("text") or "").splitlines():
+        part_match = re.match(r"^\s*ч\.\s*(\d+(?:\.\d+)?)", line)
+        if part_match:
+            part = part_match.group(1)
+        sanction = re.search(r"(?:^|\s)[—–]\s*(.+)$", line)
+        if sanction and re.search(r"\d", sanction.group(1)) and re.search(r"(?i)лет|год|суток|сутки|штраф|арест|лишени|\$", sanction.group(1)):
+            text = sanction.group(1).strip().rstrip(".")
+            out.append((f"ч. {part} — " if part else "") + text)
+    return out
+
+
+def sanction_addendum(question: str, answer: str, results: list[dict[str, Any]]) -> str:
+    """Вопрос о наказании, а в ответе нет ни одной цифры санкции: дописываем санкцию из текста статьи."""
+    if not SANCTION_Q_RE.search(question or "") or SANCTION_NUM_RE.search(answer or ""):
+        return ""
+    for item in results[:4]:
+        if item.get("mention_only") or (item.get("code") or infer_code(item)) not in {"УК", "АК", "ДК"}:
+            continue
+        lines = article_sanctions(item)
+        if lines:
+            code = item.get("code") or infer_code(item)
+            return (f"\n\nСанкция по тексту ст. {item.get('article')} {code}:\n" + "\n".join("• " + line for line in lines[:4]))
+    return ""
+
+
+# ---------- 2.2: прецеденты рядом со статьёй ----------
+PRECEDENT_DOCS = ("precedenty",)
+
+
+def precedent_notes(results: list[dict[str, Any]], chunks: list[dict[str, Any]], limit: int = 2) -> list[str]:
+    """Ищет в документах прецедентов упоминания статей из выдачи («ст. 17 ПК»). Сейчас в базе только вводная часть
+    документа прецедентов, поэтому функция обычно ничего не находит; заработает, когда сами прецеденты попадут в laws.json."""
+    pool = [c for c in chunks if c.get("doc_id") in PRECEDENT_DOCS and len(str(c.get("text") or "")) > 0]
+    if not pool:
+        return []
+    notes: list[str] = []
+    for item in results[:4]:
+        number, code = str(item.get("article") or ""), str(item.get("code") or "")
+        if not number or not code or item.get("mention_only"):
+            continue
+        pattern = re.compile(r"(?i)(?:ст\.?|стать\w*)\s*" + re.escape(number) + r"(?!\d)[^\n]{0,40}" + re.escape(code[:2]))
+        for chunk in pool:
+            match = pattern.search(str(chunk.get("text") or ""))
+            if match:
+                body = str(chunk.get("text") or "")
+                left = max(0, match.start() - 160)
+                notes.append(f"• К ст. {number} {code}: {chunk.get('heading') or 'прецедент'} — …{body[left:match.end() + 200].strip()}…")
+                break
+        if len(notes) >= limit:
+            break
+    return notes
+
+
+# ---------- 1.4: номера статей в ответе ИИ ----------
+CITED_REF_RE = re.compile(
+    r"(?i)(?:\bст\.?|стать\w*)\s*(\d{1,3}(?:\.\d{1,3}){0,2})(?:\s*(?:ч\.?|част\w*)\s*\d+)?(?:\s*(?:п\.?|пункт\w*)\s*[\dа-я]+\)?)?"
+    r"[\s,]*(?:(ПК|УК|ДК|АК|ГК|ТК|ВК|КоАП|Конституци\w*|Процессуальн\w+|Уголовн\w+|Дорожн\w+|Административн\w+|Гражданск\w+|Трудов\w+|Водн\w+))?")
+CODE_WORDS = {"пк": "ПК", "процессуальн": "ПК", "ук": "УК", "уголовн": "УК", "дк": "ДК", "дорожн": "ДК", "ак": "АК", "коап": "АК",
+              "административн": "АК", "гк": "ГК", "гражданск": "ГК", "тк": "ТК", "трудов": "ТК", "вк": "ВК", "водн": "ВК",
+              "конституци": "КОНСТИТУЦИЯ"}
+
+
+def _code_from_word(word: str | None) -> str:
+    if not word:
+        return ""
+    low = word.lower()
+    for prefix, code in CODE_WORDS.items():
+        if low == prefix or (len(prefix) > 3 and low.startswith(prefix)):
+            return code
+    return ""
+
+
+def cited_articles_lookup(answer: str, results: list[dict[str, Any]], chunks: list[dict[str, Any]],
+                          allowed_docs: frozenset[str] | None) -> tuple[list[dict[str, Any]], list[str]]:
+    """Статьи «ст. N КОД» из ответа, которых нет среди источников. Возвращает (найденные в базе чанки, отсутствующие в базе ссылки)."""
+    have = {(str(item.get("code") or infer_code(item) or ""), str(item.get("article") or "")) for item in results}
+    found: list[dict[str, Any]] = []
+    missing: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for match in CITED_REF_RE.finditer(answer or ""):
+        number, code = match.group(1), _code_from_word(match.group(2))
+        if not code:
+            continue  # без кодекса не угадываем, какой документ имелся в виду
+        key = (code, number)
+        if key in seen or key in have:
+            continue
+        seen.add(key)
+        chunk = next((c for c in chunks if str(c.get("code") or "") == code and str(c.get("article") or "") == number
+                      and not c.get("mention_only") and (allowed_docs is None or c.get("doc_id") in allowed_docs)), None)
+        if chunk is None:
+            chunk = next((c for c in chunks if str(c.get("code") or "") == code and str(c.get("article") or "") == number
+                          and not c.get("mention_only")), None)
+        if chunk is None:
+            missing.append(f"ст. {number} {code}")
+        else:
+            item = dict(chunk)
+            item["score"] = float(item.get("score", 0) or 0)
+            item["cited_by_ai"] = True
+            found.append(item)
+    return found[:4], missing
+
+
+def display_sources(answer: str, results: list[dict[str, Any]], limit: int = 6) -> list[dict[str, Any]]:
+    """Источники под ответом: сначала статьи, на которые ответ прямо ссылается («ст. 17 ПК»), затем остальные по порядку выдачи."""
+    cited: set[tuple[str, str]] = set()
+    numbers: set[str] = set()
+    for match in CITED_REF_RE.finditer(answer or ""):
+        numbers.add(match.group(1))
+        code = _code_from_word(match.group(2))
+        if code:
+            cited.add((code, match.group(1)))
+
+    def rank(item: dict[str, Any]) -> int:
+        article = str(item.get("article") or "")
+        if (str(item.get("code") or infer_code(item) or ""), article) in cited:
+            return 0
+        if article and article in numbers and not (item.get("code") or infer_code(item)):
+            return 1  # статья закона без кодекса («ст. 16 Закона о LSPD»): совпадает номер
+        if article and article in numbers and not cited:
+            return 1
+        return 2
+
+    ordered = sorted(results, key=rank)  # sorted устойчив: внутри группы порядок выдачи сохраняется
+    if any(item.get("other_structure") for item in results):
+        limit += 2  # нормы другой структуры, названной в вопросе, не должны вытеснять нормы своей
+    return ordered[:limit]
+
+
 def add_power_context(
     question: str,
     chunks: list[dict[str, Any]],
@@ -3835,6 +4156,113 @@ def quick_list_for(structure_id: str, fallback: list[str]) -> list[dict[str, Any
     return [{"id": "", "q": str(q)} for q in fallback]
 
 
+# ---------- 2.10: шпаргалки по структурам (из карточек знаний, без ИИ и без лимита) ----------
+CHEAT_POLICE = ["detention", "grounds_and_release", "detainee_rights", "officer_identification", "search_legality", "use_of_force",
+                "special_means", "masks", "sobriety_test", "detention_time_limit", "video_recording", "contact_grounds",
+                "interrogation_procedure", "admin_competence"]
+CHEAT_SHEETS: dict[str, list[str]] = {
+    "lspd": CHEAT_POLICE, "lssd": CHEAT_POLICE, "fib": CHEAT_POLICE, "sang": CHEAT_POLICE, "usss": CHEAT_POLICE, "saspa": CHEAT_POLICE,
+    "advokatura": ["lawyer_rights", "lawyer_detained_client", "lawyer_client_talk", "procedure_violation", "evidence_admissibility",
+                   "warrant_challenge", "release_detainee", "bail_card", "motions_complaints", "lawyer_secret", "lawyer_agreement", "plea_deal"],
+    "prokuratura": ["prosecutor_detention_check", "prosecutor_acts", "prosecutor_oversight", "prosecutor_case_flow", "case_initiation",
+                    "procedure_violation", "evidence_admissibility", "release_detainee", "plea_deal", "limitation_period"],
+    "licenser": ["weapon_license", "self_defense", "admin_competence"],
+}
+# Фразы-указания для ИИ внутри карточек: в шпаргалке человеку они не нужны.
+CHEAT_DROP_RE = re.compile(r"(?i)говори только|иначе напиши|пиши «|нет в источниках|бери только из|так и скажи|проверь по источникам|называй оба|не выдумывай|не придумывай|указывай только|в источниках|отвечай|пометь вывод")
+
+
+def _cheat_chunk(ref: dict[str, Any], index: list[dict[str, Any]]) -> dict[str, Any] | None:
+    doc_id = str(ref.get("doc") or "").lower()
+    for chunk in index:
+        if chunk.get("doc_id") != doc_id or chunk.get("mention_only"):
+            continue
+        if ref.get("article") is not None and str(chunk.get("article") or "") == str(ref.get("article")):
+            return chunk
+        if ref.get("heading") and str(ref["heading"]).lower() in str(chunk.get("heading") or "").lower():
+            return chunk
+    return None
+
+
+def cheat_items(structure_id: str) -> list[dict[str, Any]]:
+    """Шпаргалки, доступные структуре: карточка есть и хотя бы одна её статья входит в документы структуры."""
+    structure = load_structures().get(structure_id) or {}
+    docs = set(structure.get("docs") or [])
+    cards = {card["id"]: card for card in load_knowledge()}
+    items = []
+    for cid in CHEAT_SHEETS.get(structure_id, []):
+        card = cards.get(cid)
+        if not card or (card.get("roles") and structure_id not in card["roles"]):
+            continue
+        if not any(str(ref.get("doc") or "").lower() in docs for ref in card.get("basis", [])):
+            continue
+        title = str(card["title"])
+        clean = re.sub(r"^(?:Адвокат|Прокурор):\s*", "", title)   # в списке своей структуры приставка лишняя
+        head, _, sub = clean.partition(":")
+        head = re.sub(r"\s*\([^)]*\)\s*$", "", head).strip() or clean
+        items.append({"id": cid, "title": head[:1].upper() + head[1:], "sub": sub.strip(), "full_title": title})
+    return items
+
+
+def cheat_answer(card: dict[str, Any], structure_id: str) -> tuple[str, list[dict[str, Any]]]:
+    structure = load_structures().get(structure_id) or {}
+    docs = set(structure.get("docs") or [])
+    chunks = all_chunks(load_db())
+    howto = str(card.get("howto") or "").strip()
+    howto = re.sub(r"[,:;]?\s*не (?:выдумывай|придумывай)[^.;]*", "", howto)   # «…такого акта нет, не выдумывай его» → факт остаётся
+    howto = re.sub(r"[,;]?\s*называй оба", "", howto)
+    sentences = re.split(r"(?<=[.;])\s+(?!\d+(?:\.\d+)*[.:,;)\s])", howto)   # «ПК ст. 37» не режем
+    text = " ".join(sentence for sentence in sentences if sentence and not CHEAT_DROP_RE.search(sentence))
+    text = re.sub(r"(?<=[.;:])(?<![чп]\.)(?<!ст\.)\s+(?=\d{1,2}\)\s)", "\n", text).strip()   # каждый пункт «1) …» с новой строки
+    sources: list[dict[str, Any]] = []
+    for ref in card.get("basis", []):
+        if docs and str(ref.get("doc") or "").lower() not in docs:
+            continue
+        chunk = _cheat_chunk(ref, chunks)
+        if chunk is None:
+            continue
+        sources.append({
+            "title": str(chunk.get("heading") or chunk.get("title") or "Статья"),
+            "document": str(chunk.get("document") or chunk.get("title") or ""),
+            "article": chunk.get("article"),
+            "url": str(chunk.get("url") or ""),
+            "text": str(chunk.get("text") or "")[:4000],
+            "mention_only": False,
+            "doc_id": str(chunk.get("doc_id") or ""),
+            "code": str(chunk.get("code") or infer_code(chunk) or ""),
+        })
+    answer = f"**Шпаргалка: {card.get('title')}**\n\n{text}"
+    if sources:
+        refs = [(f"{src['code']} ст. {src['article']}" if src["code"] else f"{re.sub(r'\s*\(редакция[^)]*\)', '', src['document'])}, ст. {src['article']}")
+                if src["article"] else src["title"] for src in sources]
+        answer += "\n\nОснование (тексты статей ниже): " + "; ".join(refs) + "."
+    answer += "\n\nℹ Шпаргалка собрана из базы без ИИ. Спорные случаи сверяйте с текстом статей."
+    return answer, sources
+
+
+@app.get("/api/cheatsheets")
+async def api_cheatsheets(request: Request, structure: str = ""):
+    principal = require_principal(request)
+    ensure_structure_allowed(principal, structure)
+    return {"structure": structure, "items": cheat_items(structure)}
+
+
+@app.get("/api/cheatsheet")
+async def api_cheatsheet(id: str, request: Request, structure: str = ""):
+    """Шпаргалка по карточке знаний: без ИИ, без поиска, квота не тратится."""
+    principal = require_principal(request)
+    ensure_structure_allowed(principal, structure)
+    if not request_allowed(client_ip(request)):
+        raise HTTPException(status_code=429, detail="Слишком много запросов. Попробуйте через минуту.")
+    if id not in {item["id"] for item in cheat_items(structure)}:
+        raise HTTPException(status_code=404, detail="Шпаргалка не найдена.")
+    card = next(card for card in load_knowledge() if card["id"] == id)
+    answer, sources = cheat_answer(card, structure)
+    _ANALYTICS["cheatsheet"] += 1
+    return {"answer": answer, "question": str(card.get("title") or ""), "sources": sources, "deterministic": True,
+            "quick": True, "structure": structure, "effective_mode": "cheatsheet", "cached": False}
+
+
 @app.get("/api/quick")
 async def api_quick(id: str, request: Request, structure: str = ""):
     """Готовый ответ быстрого вопроса: без ИИ, без поиска, квота не тратится."""
@@ -3939,6 +4367,9 @@ async def api_article(q: str, request: Request, structure: str = ""):
         "url": "",
         "text": str(item.get("text") or "")[:4000],
         "mention_only": bool(item.get("mention_only")),
+        "doc_id": str(item.get("doc_id") or ""),
+        "code": str(item.get("code") or infer_code(item) or ""),
+        "other_structure": str(item.get("other_structure") or ""),
     } for item in results if not item.get("mention_only")][:5]}
 
 
@@ -4243,7 +4674,15 @@ async def api_ask(payload: AskRequest, request: Request):
     if power_question:
         cards = select_cards(search_question, (plan or {}).get("cards"), structure_id=str((structure or {}).get("id") or "")) if load_knowledge() else None
         results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question or cite_question or logic_question or steps_question)
+    other_structures: list[str] = []
+    if power_question and not article_request:
+        results, other_structures = add_mentioned_structures(search_question, chunks, results, structure)
+        if other_structures:
+            _ANALYTICS["other_structure_context"] += 1
     hints = cards_hint(cards or [])
+    if other_structures:
+        hints += (" В вопросе названа другая структура (" + ", ".join(other_structures) + "): её полномочия добавлены в источники. "
+                  "Раздели в ответе, что вправе она и что вправе пользователь, и не приписывай одной структуре полномочия другой.")
     search_ms = int((time.perf_counter() - search_started) * 1000)
     _ANALYTICS["requests"] += 1
     _ANALYTICS["response_cache_misses"] += 1
@@ -4304,10 +4743,44 @@ async def api_ask(payload: AskRequest, request: Request):
                     candidate, None,
                     note="ℹ️ Вот норма, в которой есть слова из вашего вопроса (ИИ не смог сформулировать вывод по ней):")
                 _ANALYTICS["denial_rechecks_fallback"] += 1
+    missing_refs: list[str] = []
+    if answer and not ai_error and not deterministic and results and os.getenv("LEX_CITE_RECHECK", "1") == "1":
+        # ИИ сослался на «ст. N КОД», которой нет среди источников: достаём её из базы и просим перепроверить ответ.
+        cited, missing_refs = cited_articles_lookup(answer, results, chunks, allowed_docs)
+        if cited:
+            _ANALYTICS["cite_rechecks"] += 1
+            ordered = results + cited
+            cite_rules = (
+                (extra_rules or (f"Пользователь выбрал структуру «{structure_name}». " if structure_name else ""))
+                + "ПРОВЕРКА ССЫЛОК: в предыдущей попытке ты сослался на "
+                + ", ".join(f"ст. {c.get('article')} {c.get('code')}" for c in cited)
+                + ", которых не было в источниках. Теперь их тексты добавлены в конец источников. Прочитай их: если статья действительно "
+                "относится к вопросу, ссылайся на неё по её тексту; если нет, не упоминай её. Ссылайся только на статьи из источников. "
+                + (("Статей " + ", ".join(missing_refs) + " в базе нет, не упоминай их. ") if missing_refs else "")
+            )
+            second, second_error = await asyncio.to_thread(
+                groq_answer, question, ordered, detail, effective_mode, selected_model, role, structure_name, power_question,
+                hints, (search_question if search_question != question else ""), history_text(history), cite_rules,
+                advice_question, cite_question, logic_question, steps_question,
+            )
+            if second and not second_error:
+                answer = second
+                missing_refs = cited_articles_lookup(answer, ordered, chunks, allowed_docs)[1]
+                _ANALYTICS["cite_rechecks_fixed"] += 1
+            results = ordered
     unverified: list[str] = []
+    if answer and missing_refs:
+        answer += "\n⚠ В базе нет статьи: " + ", ".join(missing_refs) + ". Ссылка ИИ не подтверждена, не опирайтесь на неё."
+    if answer and not deterministic and not ai_error and results:
+        answer += sanction_addendum(search_question, answer, results)
+        notes = precedent_notes(results, chunks)
+        if notes:
+            answer += "\n\nПрецеденты по этим статьям:\n" + "\n".join(notes)
     if answer:
         # Проверка: номера статей из ответа ИИ должны присутствовать в найденных источниках.
         unverified = unverified_articles(answer, results)
+        missing_numbers = {ref.split()[1] for ref in missing_refs}
+        unverified = [number for number in unverified if number not in missing_numbers]  # о них уже сказано выше
         if unverified:
             _ANALYTICS["unverified_article_answers"] += 1
             answer += (
@@ -4406,7 +4879,10 @@ async def api_ask(payload: AskRequest, request: Request):
         "url": str(item.get("url") or ""),
         "text": str(item.get("text") or "")[:4000],
         "mention_only": bool(item.get("mention_only")),
-    } for item in results[:6]]
+        "doc_id": str(item.get("doc_id") or ""),
+        "code": str(item.get("code") or infer_code(item) or ""),
+        "other_structure": str(item.get("other_structure") or ""),
+    } for item in display_sources(answer, results)]
     response_data = {"answer": answer, "sources": sources, "question": question, "cached": False, "mode": mode, "effective_mode": effective_mode, "detail": detail, "model": selected_model, "role": role, "structure": structure["id"] if structure else "", "ai_error": ai_error, "deterministic": deterministic, "reasoning": power_question, "logic": logic_question, "rewritten_query": rewritten_query, "typo_fixes": [list(x) for x in typo_changes[:6]], "verification": verification,
                      "understanding": ({
                          "standalone": search_question, "intent": (plan or {}).get("intent"), "subject": (plan or {}).get("subject"),
@@ -4756,6 +5232,9 @@ def groq_answer(
             "10) Игровой сленг (тайзер, ксива, звёзды, трафик-стоп, КПЗ, ФТ, лицуха, медкарта) переведи в термины норм "
             "(спецсредство, служебное удостоверение, уровень боло-розыска, остановка транспортного средства, лицензия, медицинская карта) "
             "и в «Ситуации» пиши уже этими терминами. "
+            "11) Если недостающий факт меняет ответ сильнее, чем на две ветки (неясно, кто действовал, что произошло или на каком этапе), "
+            "начни ответ строкой «Уточните: …?» с одним конкретным вопросом, а затем всё равно дай ответ для самого частого случая "
+            "и пометь его «Если …». Не угадывай молча. "
         )
     if steps and not advice and not cite:
         format_rules = (
@@ -4829,10 +5308,12 @@ def groq_answer(
         "Ты LEX Blaine, помощник по правилам и законодательству GTA5RP Blaine. "
         "Отвечай по-русски, деловым языком, без жаргона и оскорблений. "
         + persona_for(structure_name)
+        + (role_focus(structure_name) if reasoning else "")
         + ROLE_PROMPTS.get(role, ROLE_PROMPTS["base"]) + " "
         + (
             f"Пользователь выбрал структуру «{structure_name}». Источники ниже взяты только из документов этой структуры "
-            "и общих законов. Отвечай применительно к ней и не ссылайся на документы других структур. "
+            "и общих законов. Отвечай применительно к ней. Документы другой структуры упоминай, только если она названа в вопросе "
+            "и её нормы есть в источниках (тогда отдели: что вправе она и что вправе пользователь). "
             if structure_name and not extra_rules else ""
         )
         + (extra_rules if extra_rules else "")
