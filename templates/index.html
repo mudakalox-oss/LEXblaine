@@ -467,6 +467,93 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   html[data-theme="city"] body{background-size:220% auto,100% 100%}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== ЧАТ И НАСТРОЙКИ (шестерёнка) ===== */
+body.dr-open{overflow:hidden}
+html[data-fs="s"] body{font-size:13.5px}
+html[data-fs="s"] .answer{font-size:13px}
+html[data-fs="l"] body{font-size:17px}
+html[data-fs="l"] .answer{font-size:16.5px}
+.chat{display:flex;flex-direction:column}
+.chat-head{padding:14px}
+.chat-head .struct-info{margin-top:10px}
+.thread{display:flex;flex-direction:column;gap:14px;padding:18px 0 12px;min-height:26vh}
+.empty{text-align:center;padding:22px 8px;color:var(--muted)}
+.empty[hidden]{display:none}
+.empty .logo.big{width:60px;height:60px;margin:0 auto}
+.empty h2{margin:12px 0 6px;font-size:18px;color:var(--text)}
+.empty p{max-width:540px;margin:0 auto;font-size:13.5px}
+.msg{display:flex;flex-direction:column;max-width:100%;animation:msgin .22s ease both}
+.msg.user{align-items:flex-end}
+.msg.user .bubble{max-width:88%;padding:10px 14px;border-radius:18px 18px 5px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px;
+  background:color-mix(in srgb,var(--accent) 20%,var(--panel2));border:1px solid color-mix(in srgb,var(--accent) 42%,var(--line))}
+.bot-card{background:var(--panel);border:1px solid var(--line);border-radius:6px var(--radius) var(--radius) var(--radius);padding:14px 16px;
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.bot-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.who-row{display:flex;align-items:center;gap:8px;min-width:0}
+.who{font-size:12px;font-weight:800;letter-spacing:.14em}
+.bot-card .answer{font-size:14.5px}
+.srcwrap{margin-top:14px}
+.srcwrap[hidden]{display:none}
+.srcwrap>summary{cursor:pointer;list-style:none;font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.srcwrap>summary::-webkit-details-marker{display:none}
+.srcwrap>summary::before{content:"▸ "}
+.srcwrap[open]>summary::before{content:"▾ "}
+.srcwrap .sources{margin-top:10px}
+.divider{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.composer{position:sticky;bottom:0;z-index:5;margin-top:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 -12px 30px -14px rgba(0,0,0,.5);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.composer .question{min-height:50px;max-height:200px;resize:none;overflow-y:auto}
+.composer .submit-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.composer .submit{width:auto;padding:12px 20px}
+.composer .act{width:auto}
+.composer .hint-row{min-width:0}
+.cstruct{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:12px;font-weight:700}
+.cstruct[hidden]{display:none}
+.cstruct .pip{width:8px;height:8px;border-radius:50%;background:var(--c-fill,var(--muted))}
+.drawer{position:fixed;inset:0;z-index:40;display:flex;justify-content:flex-end;background:rgba(5,6,10,.55);animation:drfade .15s ease both}
+.drawer[hidden]{display:none}
+.dr-box{width:min(460px,100%);height:100%;display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);
+  padding-top:env(safe-area-inset-top);animation:drslide .2s ease both}
+.dr-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.dr-head h2{margin:0;font-size:15px;font-weight:700}
+.dr-tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--line);scrollbar-width:none}
+.dr-tabs::-webkit-scrollbar{display:none}
+.dr-tabs button{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--seg);font-size:13px;font-weight:600}
+.dr-tabs button[hidden]{display:none}
+.dr-tabs button[aria-selected="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--panel2));border-color:var(--accent);color:var(--text)}
+.dr-body{flex:1;overflow-y:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.dr-pane[hidden]{display:none}
+.dr-pane .group{margin-bottom:20px}
+.dr-pane .group>.label{margin-bottom:8px}
+.dr-note{font-size:12px;color:var(--muted);margin-top:8px}
+.dr-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer}
+.sw b{font-size:13.5px;font-weight:600}
+.sw small{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.sw input{-webkit-appearance:none;appearance:none;flex:none;width:42px;height:24px;border-radius:999px;background:var(--field-line);position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s,background .15s}
+.sw input:checked{background:var(--accent)}
+.sw input:checked::after{left:21px;background:var(--accent-ink)}
+.sw input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@keyframes msgin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes drfade{from{opacity:0}to{opacity:1}}
+@keyframes drslide{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
+@media(max-width:640px){
+  .thread{gap:12px}
+  .bot-card{padding:12px 13px}
+  .composer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-radius:18px}
+  .composer .hint:not(.warn){display:none}
+  .composer .submit{padding:12px 18px}
+  .dr-box{width:100%;border-left:0}
+}
+@media(prefers-reduced-motion:reduce){.msg,.drawer,.dr-box{animation:none!important}}
+.msg [hidden],.fb-more[hidden],.fb-done[hidden]{display:none!important}
+.composer .submit{white-space:nowrap;flex:0 0 auto}
+.composer .act{flex:0 0 auto}
+.composer .hint-row{flex:1 1 auto;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.composer .linkbtn{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -477,73 +564,68 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       <div><div class="brand-title">BCORE</div><div class="brand-sub">LEX Blaine</div></div>
     </div>
     <div class="status"><span class="dot" id="statusDot"></span><span id="statusText">Проверка…</span>
-      <button type="button" id="logout" class="linkbtn" hidden>Выйти</button>
-      <button type="button" id="miniBtn" class="iconbtn" hidden title="Мини-режим" aria-label="Мини-режим"><svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
-      <button type="button" id="gear" class="iconbtn" hidden title="Настройки приложения" aria-label="Настройки приложения"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
+      <button type="button" id="cfgBtn" class="iconbtn" title="Настройки" aria-label="Настройки" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
   </header>
 
   <div id="news" class="news" hidden>
     <span id="newsText"></span><button type="button" id="newsOk">Понятно</button>
   </div>
 
-  <section class="hero">
-    <svg class="hero-logo" viewBox="0 0 64 64" aria-hidden="true"><path class="hex" d="M32 4 56 18v28L32 60 8 46V18z"/><path class="b" d="M25 19v26M25 19h9.5a6.5 6.5 0 0 1 0 13H25m0 0h11a6.5 6.5 0 0 1 0 13H25"/></svg>
-    <div class="hero-text">
-      <h1>Bcore</h1>
-      <p>Справочник по законам штата Сан-Андреас</p>
-      <div class="hero-tags"><span>Кодексы</span><span>Законы</span><span>Уставы структур</span></div>
+  <main class="chat">
+    <section class="panel chat-head">
+      <div class="label" id="structLabel">Выберите структуру</div>
+      <button type="button" id="structBtn" class="structbtn" aria-expanded="false" aria-controls="chips">
+        <span class="pip" id="structPip"></span><span class="sname" id="structName">Выберите структуру</span><span class="sfull" id="structFull"></span>
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="chips" id="chips" role="radiogroup" aria-labelledby="structLabel" hidden></div>
+      <div class="struct-info" id="structInfo">Поиск идёт только по документам выбранной структуры.</div>
+      <div class="quick" id="quick" hidden><div class="label">Быстрые вопросы</div><div class="quick-row" id="quickRow"></div></div>
+    </section>
+
+    <div class="thread" id="thread" aria-live="polite">
+      <div class="empty" id="empty">
+        <svg class="logo big" viewBox="0 0 64 64" aria-hidden="true"><path class="hex" d="M32 4 56 18v28L32 60 8 46V18z"/><path class="core" d="M32 13 48 22.5v19L32 51 16 41.5v-19z"/><path class="b" d="M25 19v26M25 19h9.5a6.5 6.5 0 0 1 0 13H25m0 0h11a6.5 6.5 0 0 1 0 13H25"/></svg>
+        <h2>Спросите про закон</h2>
+        <p>Опишите ситуацию обычными словами, можно на сленге («тазернул», «ксива», «звёзды», «лицуха»). Ответ собирается только из статей базы. Чат помнит прошлые вопросы: уточняйте и добавляйте детали.</p>
+      </div>
     </div>
-  </section>
 
-  <div class="actions">
-    <button type="button" class="action" id="actFind">
-      <span class="act-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
-      <span class="act-txt"><b>Найти закон или статью</b><small>По номеру или по словам — сразу текст нормы</small></span>
-      <span class="act-arr" aria-hidden="true">›</span>
-    </button>
-    <button type="button" class="action" id="actDocs">
-      <span class="act-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z"/><path d="M14 4v5h5M8 13h8M8 17h6"/></svg></span>
-      <span class="act-txt"><b>Открыть документы</b><small>Конституция, кодексы — списком статей</small></span>
-      <span class="act-arr" aria-hidden="true">›</span>
-    </button>
-  </div>
-
-  <div class="layout">
-    <div class="col-main">
-      <section class="welcome">
-        <h2>Добро пожаловать</h2>
-        <p>Выберите свою структуру и опишите ситуацию обычными словами — можно на игровом сленге («тазернул», «ксива», «звёзды», «лицуха»). Ответ собирается только из статей базы; ссылки на нормы — под ответом.</p>
-      </section>
-
-      <main class="panel">
-    <div class="label" id="structLabel">Выберите структуру</div>
-    <button type="button" id="structBtn" class="structbtn" aria-expanded="false" aria-controls="chips">
-      <span class="pip" id="structPip"></span><span class="sname" id="structName">Выберите структуру</span><span class="sfull" id="structFull"></span>
-      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-    <div class="chips" id="chips" role="radiogroup" aria-labelledby="structLabel" hidden></div>
-    <div class="struct-info" id="structInfo">Поиск идёт только по документам выбранной структуры.</div>
-    <div class="quick" id="quick" hidden><div class="label">Быстрые вопросы</div><div class="quick-row" id="quickRow"></div></div>
-
-    <details class="more">
-      <summary>Настройки поиска</summary>
-      <div class="opts">
-        <div>
-          <div class="label">Глубина поиска</div>
-          <div class="segmented" role="group" aria-label="Режим поиска">
-            <button type="button" data-mode="fast">Быстрый</button>
-            <button type="button" data-mode="deep">Углублённый</button>
-            <button type="button" data-mode="auto" class="active">Авто</button>
-          </div>
+    <form id="askForm" class="composer" autocomplete="off">
+      <textarea id="question" class="question" maxlength="2000" rows="1" required placeholder="Введите номер статьи или опишите ситуацию…" autocomplete="off"></textarea>
+      <div id="sug" class="sug" hidden role="listbox"></div>
+      <div class="submit-row">
+        <div class="hint-row">
+          <button type="button" id="composerStruct" class="cstruct" hidden><span class="pip" id="cstructPip"></span><span id="cstructName"></span></button>
+          <div class="hint" id="hint"></div>
+          <button type="button" id="newDialog" class="linkbtn" hidden>Новый диалог</button>
         </div>
-        <div>
-          <div class="label">Подробность ответа</div>
-          <div class="segmented" role="group" aria-label="Подробность ответа">
-            <button type="button" class="active" data-detail="concise">Краткий</button>
-            <button type="button" data-detail="detailed">Развёрнутый</button>
-          </div>
-        </div>
-        <div class="full">
+        <button id="submitBtn" class="submit" type="submit">Отправить →</button>
+      </div>
+    </form>
+  </main>
+
+  <div class="footer">Игровой справочник. Ответы строятся только по загруженным документам.</div>
+</div>
+
+<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drTitle">
+  <aside class="dr-box">
+    <div class="dr-head">
+      <h2 id="drTitle">Настройки</h2>
+      <button type="button" class="iconbtn" id="drClose" title="Закрыть" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <nav class="dr-tabs" role="tablist" aria-label="Разделы настроек">
+      <button type="button" role="tab" data-tab="ui" aria-selected="true">Интерфейс</button>
+      <button type="button" role="tab" data-tab="quality" aria-selected="false">Качество ответа</button>
+      <button type="button" role="tab" data-tab="search" aria-selected="false">Поиск статьи</button>
+      <button type="button" role="tab" data-tab="docs" aria-selected="false">Документы</button>
+      <button type="button" role="tab" data-tab="about" aria-selected="false">О базе</button>
+      <button type="button" role="tab" data-tab="app" id="tabApp" aria-selected="false" hidden>Приложение</button>
+    </nav>
+    <div class="dr-body">
+      <section class="dr-pane" data-pane="ui">
+        <div class="group">
           <div class="label">Оформление</div>
           <div class="segmented themes" role="group" aria-label="Оформление">
             <button type="button" data-theme-btn="classic">Классика</button>
@@ -558,76 +640,90 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
             <button type="button" data-theme-btn="city">Лос-Сантос</button>
           </div>
         </div>
-      </div>
-    </details>
+        <div class="group">
+          <div class="label">Размер текста</div>
+          <div class="segmented" role="group" aria-label="Размер текста">
+            <button type="button" data-fs="s">Мелкий</button>
+            <button type="button" data-fs="m" class="active">Обычный</button>
+            <button type="button" data-fs="l">Крупный</button>
+          </div>
+        </div>
+        <div class="group">
+          <label class="sw"><span><b>Показывать «Понял так»</b><small>Как бот понял вопрос, исправленные опечатки, разбор на части</small></span><input type="checkbox" id="swUnd" checked></label>
+        </div>
+      </section>
 
-    <form id="askForm" class="prompt">
-      <textarea id="question" class="question" maxlength="2000" required placeholder="Введите номер статьи или опишите ситуацию…" autocomplete="off"></textarea>
-      <div id="sug" class="sug" hidden role="listbox"></div>
-      <div class="submit-row">
-        <div class="hint-row"><div class="hint" id="hint">Ctrl + Enter — отправить</div>
-          <button type="button" id="newDialog" class="linkbtn" hidden>Новый диалог</button></div>
-        <button id="submitBtn" class="submit" type="submit">Найти ответ</button>
-      </div>
-    </form>
+      <section class="dr-pane" data-pane="quality" hidden>
+        <div class="group">
+          <div class="label">Глубина поиска</div>
+          <div class="segmented" role="group" aria-label="Режим поиска">
+            <button type="button" data-mode="fast">Быстрый</button>
+            <button type="button" data-mode="deep">Углублённый</button>
+            <button type="button" data-mode="auto" class="active">Авто</button>
+          </div>
+          <div class="dr-note">«Авто» сам берёт глубокий режим для вопросов о полномочиях и логике.</div>
+        </div>
+        <div class="group">
+          <div class="label">Подробность ответа</div>
+          <div class="segmented" role="group" aria-label="Подробность ответа">
+            <button type="button" class="active" data-detail="concise">Краткий</button>
+            <button type="button" data-detail="detailed">Развёрнутый</button>
+          </div>
+        </div>
+        <div class="group">
+          <label class="sw"><span><b>Помнить ход диалога</b><small>Следующий вопрос учитывает ситуацию из прошлых. Выключите, чтобы каждый вопрос считался отдельным.</small></span><input type="checkbox" id="swCtx" checked></label>
+        </div>
+      </section>
 
-    <details class="more" id="artBox">
-      <summary>Найти закон или статью</summary>
-      <form id="artForm" class="artform">
-        <input id="artQ" maxlength="200" placeholder="Например: ст. 17 ПК, 5.13 УК, залог" autocomplete="off">
-        <button type="submit" class="fb-btn" id="artGo">Найти</button>
-      </form>
-      <div class="struct-info" id="artHint">Покажет текст статьи из базы. Лимит вопросов не тратится.</div>
-      <div class="art-res" id="artRes"></div>
-    </details>
-      </main>
+      <section class="dr-pane" data-pane="search" hidden>
+        <div class="group">
+          <div class="label">Найти закон или статью</div>
+          <form id="artForm" class="artform">
+            <input id="artQ" maxlength="200" placeholder="Например: ст. 17 ПК, 5.13 УК, залог" autocomplete="off">
+            <button type="submit" class="fb-btn" id="artGo">Найти</button>
+          </form>
+          <div class="struct-info" id="artHint">Покажет текст статьи из базы. Лимит вопросов не тратится.</div>
+          <div class="art-res" id="artRes"></div>
+        </div>
+      </section>
 
-  <section id="result" class="result" aria-live="polite">
-    <div class="result-head"><h2>Результат</h2><div class="head-actions"><button type="button" class="fb-btn" id="shortBtn" hidden>Короче</button><button type="button" class="fb-btn" id="longBtn" hidden>Подробнее</button><button type="button" class="fb-btn" id="copyBtn" hidden>Копировать</button><span id="modeTag" class="tag">AUTO</span></div></div>
-    <div id="answer" class="answer"></div>
-    <div id="verify" class="verify" hidden></div>
-    <div id="understand" class="understand" hidden></div>
-    <div id="sourcesTitle" class="sources-title" hidden>Источники</div>
-    <div id="sources" class="sources"></div>
-    <div id="fb" class="fb" hidden>
-      <div class="fb-row"><span>Ответ верный?</span>
-        <button type="button" class="fb-btn" id="fbUp">👍 Да</button>
-        <button type="button" class="fb-btn" id="fbDown">👎 Нет</button></div>
-      <div class="fb-more" id="fbMore" hidden>
-        <input id="fbExpected" maxlength="200" placeholder="Какая статья должна быть? Например: УК 10.1 (необязательно)">
-        <textarea id="fbComment" maxlength="500" placeholder="Что не так в ответе? (необязательно)"></textarea>
-        <div><button type="button" class="fb-btn" id="fbSend">Отправить отзыв</button></div>
-      </div>
-      <div class="fb-done" id="fbDone" hidden>Спасибо! Отзыв сохранён, он поможет улучшить бота.</div>
-      <div class="fb-note">Вопрос и ответ сохраняются для улучшения бота.</div>
+      <section class="dr-pane" data-pane="docs" hidden>
+        <div class="group">
+          <div class="label">Быстрый доступ</div>
+          <div class="qd-list" id="qdList"></div>
+        </div>
+        <div class="group" id="cheatCard" hidden>
+          <div class="label">Шпаргалки</div>
+          <div class="qd-list" id="cheatList"></div>
+          <button type="button" class="cheat-more" id="cheatMore" hidden>Показать все</button>
+          <div class="dr-note">Собраны из базы без ИИ, лимит вопросов не тратят. Ответ откроется в чате.</div>
+        </div>
+      </section>
+
+      <section class="dr-pane" data-pane="about" hidden>
+        <div class="group">
+          <div class="label">О базе</div>
+          <ul class="info-list">
+            <li><span>Документов в базе</span><b id="infoDocs">—</b></li>
+            <li><span>Редакция кодексов</span><b id="infoRev">—</b></li>
+            <li><span>Статус</span><b id="infoState">—</b></li>
+          </ul>
+          <p class="info-note">Выводы, которых нет прямо в тексте нормы, помечаются как вывод по логике. Спорные случаи уточняйте у своей структуры.</p>
+        </div>
+        <div class="group"><button type="button" id="logout" class="fb-btn" hidden>Выйти из аккаунта</button></div>
+      </section>
+
+      <section class="dr-pane" data-pane="app" hidden>
+        <div class="group">
+          <div class="label">Приложение для Windows</div>
+          <div class="dr-actions">
+            <button type="button" class="fb-btn" id="appGear">Настройки приложения</button>
+            <button type="button" class="fb-btn" id="appMini">Мини-режим</button>
+          </div>
+        </div>
+      </section>
     </div>
-  </section>
-    </div>
-
-    <aside class="col-side">
-      <section class="side-card" id="infoCard">
-        <h3>Полезная информация</h3>
-        <ul class="info-list">
-          <li><span>Документов в базе</span><b id="infoDocs">—</b></li>
-          <li><span>Редакция кодексов</span><b id="infoRev">—</b></li>
-          <li><span>Статус</span><b id="infoState">—</b></li>
-        </ul>
-        <p class="info-note">Выводы, которых нет прямо в тексте нормы, помечаются как вывод по логике. Спорные случаи уточняйте у своей структуры.</p>
-      </section>
-      <section class="side-card" id="quickDocs">
-        <h3>Быстрый доступ</h3>
-        <div class="qd-list" id="qdList"></div>
-      </section>
-      <section class="side-card" id="cheatCard" hidden>
-        <h3>Шпаргалки</h3>
-        <div class="qd-list" id="cheatList"></div>
-        <button type="button" class="cheat-more" id="cheatMore" hidden>Показать все</button>
-        <p class="info-note">Собраны из базы без ИИ, лимит вопросов не тратят.</p>
-      </section>
-    </aside>
-  </div>
-
-  <div class="footer">Игровой справочник. Ответы строятся только по загруженным документам.</div>
+  </aside>
 </div>
 
 <div class="docview" id="docView" hidden role="dialog" aria-modal="true" aria-labelledby="docTitle">
@@ -686,6 +782,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   function isSoon(id){ const i = serverInfo[id]; return i ? i.ready === false : serverLoaded; }
   function setOpen(open){ $('chips').hidden = !open; $('structBtn').setAttribute('aria-expanded', String(open)); }
   function updateStructBtn(){
+    updateComposerStruct();
     const s = byId(current), btn = $('structBtn'), name = $('structName');
     name.replaceChildren();
     if (!s){ name.textContent = 'Выберите структуру'; $('structFull').textContent = ''; btn.style.removeProperty('--c-fill'); return; }
@@ -737,21 +834,46 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   }
 
   function select(id){
-    if (current !== id) resetDialog();
+    if (current !== id) { if (msgCount) threadEl.appendChild(el('div', 'divider', 'Структура: ' + (byId(id) ? byId(id).name : id) + ' · новый контекст')); resetDialog(); }
     current = id; store.set('lex_structure', id);
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
     applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); quickExpanded = false; renderQuick(); loadCheats();
-    $('hint').textContent = 'Ctrl + Enter — отправить'; $('hint').classList.remove('warn');
+    $('hint').textContent = HINT_TEXT; $('hint').classList.remove('warn');
   }
 
-  function resetDialog(){ history = []; $('newDialog').hidden = true; }
-  $('newDialog').addEventListener('click', () => {
-    resetDialog(); resetFeedback(); $('result').classList.remove('show'); $('question').value = ''; $('question').focus();
-  });
+  // ---------- диалог (чат) ----------
+  const threadEl = $('thread');
+  const DEFAULT_PH = 'Введите номер статьи или опишите ситуацию…';
+  const HINT_TEXT = (window.matchMedia && window.matchMedia('(pointer:fine)').matches) ? 'Enter — отправить · Shift+Enter — новая строка' : '';
+  let busy = false, msgCount = 0;
+  let ctxOn = store.get('bcore_ctx') !== 'off';    // помнить ход диалога
+  let showUnd = store.get('bcore_und') !== 'off';  // показывать «Понял так»
+
+  function resetDialog(){ history = []; }
+  function syncChat(){
+    $('empty').hidden = msgCount > 0;
+    $('newDialog').hidden = msgCount === 0;
+    renderQuick();
+  }
+  function clearThread(){
+    threadEl.querySelectorAll('.msg, .divider').forEach(n => n.remove());
+    msgCount = 0; history = []; $('question').placeholder = DEFAULT_PH; syncChat();
+  }
+  $('newDialog').addEventListener('click', () => { clearThread(); $('question').value = ''; autosize(); $('question').focus(); });
+  function autosize(){ const q = $('question'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 200) + 'px'; }
+  $('question').addEventListener('input', autosize);
+  function updateComposerStruct(){
+    const s = byId(current), b = $('composerStruct');
+    if (!s) { b.hidden = true; return; }
+    b.hidden = false; $('cstructName').textContent = s.name;
+    b.style.setProperty('--c-fill', s.blackFill ? '#f2f3f6' : s.fill);
+  }
+  $('composerStruct').addEventListener('click', () => { window.scrollTo({top: 0, behavior: 'smooth'}); setOpen(true); });
+  $('hint').textContent = HINT_TEXT;
 
   const VERIFY_ICON = {ok: '✓', warn: '⚠', source: '📄'};
-  function showVerification(v){
-    const box = $('verify'); box.replaceChildren();
+  function showVerification(box, v){
+    box.replaceChildren();
     const main = v && v.label && VERIFY_ICON[v.status];
     const inf = v && v.inference === 'marked';
     if (!main && !inf) { box.hidden = true; return; }
@@ -761,44 +883,34 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     box.hidden = false;
   }
 
-  function showUnderstanding(u){
-    const box = $('understand'); box.replaceChildren();
-    if (!u || !(u.standalone || u.intent)) { box.hidden = true; return; }
-    box.appendChild(el('b', '', 'Понял так: '));
-    box.appendChild(document.createTextNode(u.standalone || ''));
+  // «Понял так»: ситуация с учётом прошлых реплик, разбор составного вопроса, опечатки.
+  function showUnderstanding(box, u, question){
+    box.replaceChildren();
+    if (!u) return;
     const bits = [];
     if (u.intent && INTENTS[u.intent]) bits.push(INTENTS[u.intent]);
     if (u.subject) bits.push('кто: ' + u.subject);
-    if (bits.length) box.appendChild(document.createTextNode(' (' + bits.join(', ') + ')'));
-    box.hidden = false;
+    const changed = u.standalone && String(u.standalone).trim().toLowerCase() !== String(question || '').trim().toLowerCase();
+    if (changed) {
+      box.appendChild(el('b', '', 'Понял так: '));
+      box.appendChild(document.createTextNode(u.standalone + (bits.length ? ' (' + bits.join(', ') + ')' : '')));
+    } else if (bits.length) {
+      box.appendChild(el('b', '', 'Тип вопроса: '));
+      box.appendChild(document.createTextNode(bits.join(', ')));
+    }
+    if (Array.isArray(u.parts) && u.parts.length > 1) {
+      if (box.childNodes.length) box.appendChild(document.createElement('br'));
+      box.appendChild(el('b', '', 'Разобрал на части: '));
+      box.appendChild(document.createTextNode(u.parts.map((p, i) => (i + 1) + ') ' + p).join(' · ')));
+    }
   }
 
-  function showTypos(fixes){
+  function showTypos(box, fixes){
     if (!Array.isArray(fixes) || !fixes.length) return;
-    const box = $('understand');
     if (box.childNodes.length) box.appendChild(document.createElement('br'));
     box.appendChild(el('b', '', 'Исправил опечатки: '));
     box.appendChild(document.createTextNode(fixes.map(f => f[0] + ' → ' + f[1]).join(', ')));
-    box.hidden = false;
   }
-
-  // ---------- отзывы 👍/👎 ----------
-  function resetFeedback(){ $('fb').hidden = true; $('fbMore').hidden = true; $('fbDone').hidden = true; $('fbExpected').value = ''; $('fbComment').value = ''; $('fbUp').disabled = false; $('fbDown').disabled = false; }
-  async function sendFeedback(rating){
-    if (!lastReply) return;
-    try {
-      const response = await fetch('/api/feedback', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-        response_id: lastReply.id || '', rating, comment: $('fbComment').value.trim(), expected: $('fbExpected').value.trim(),
-        question: lastReply.question, answer: lastReply.answer.slice(0, 1400), structure: lastReply.structure})});
-      if (response.status === 401) { location.href = '/login'; return; }
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || 'Не удалось сохранить отзыв.');
-      $('fbMore').hidden = true; $('fbDone').hidden = false; $('fbUp').disabled = true; $('fbDown').disabled = true;
-    } catch (error) { $('fbDone').hidden = false; $('fbDone').textContent = error.message; $('fbDone').style.color = 'var(--red)'; }
-  }
-  $('fbUp').addEventListener('click', () => { $('fbDone').textContent = 'Спасибо! Отзыв сохранён, он поможет улучшить бота.'; $('fbDone').style.color = ''; sendFeedback('up'); });
-  $('fbDown').addEventListener('click', () => { $('fbMore').hidden = false; $('fbDone').hidden = true; $('fbComment').focus(); });
-  $('fbSend').addEventListener('click', () => { $('fbDone').textContent = 'Спасибо! Отзыв сохранён, он поможет улучшить бота.'; $('fbDone').style.color = ''; sendFeedback('down'); });
 
   // ---------- оформление ----------
   const THEMES = ['classic', 'neon', 'glass', 'light', 'matrix', 'sunset', 'gold', 'paper', 'dossier', 'city'];
@@ -863,15 +975,16 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     }
     parent.appendChild(document.createTextNode(text.slice(last)));
   }
-  function setAnswer(text, sources){
-    const el = $('answer'); el.textContent = '';
+  function setAnswer(box, text, sources){
+    box.textContent = '';
     answerRefs = {};
     const list = Array.isArray(sources) ? sources : [];
     String(text).split(/(\*\*[^*\n]+\*\*)/).forEach(part => {
       const m = part.match(/^\*\*([^*\n]+)\*\*$/);
-      if (m) { const b = document.createElement('strong'); linkify(b, m[1], list); el.appendChild(b); }
-      else linkify(el, part.replace(/\*\*/g, ''), list);
+      if (m) { const b = document.createElement('strong'); linkify(b, m[1], list); box.appendChild(b); }
+      else linkify(box, part.replace(/\*\*/g, ''), list);
     });
+    return answerRefs;   // 'doc|статья' -> [части]: по ним подсвечиваются источники этого ответа
   }
   // Диапазон части «ч. N» (или пункта «N.» в Конституции) в тексте статьи: [начало, конец] или null.
   function partRange(text, part){
@@ -885,11 +998,11 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     return [start, n ? n.index : text.length];
   }
   window.__partRange = partRange;
-  function buildCopyText(){
-    if (!lastReply) return '';
-    const lines = [lastReply.answer.replace(/\*\*/g, '').trim()];
+  function buildCopyText(reply, sources){
+    if (!reply) return '';
+    const lines = [reply.answer.replace(/\*\*/g, '').trim()];
     const refs = [];
-    lastSources.forEach(src => {
+    (sources || []).forEach(src => {
       const ref = [src.document || src.title, src.article ? 'ст. ' + src.article : ''].filter(Boolean).join(', ');
       if (ref && !src.mention_only && !refs.includes(ref)) refs.push(ref);
     });
@@ -903,11 +1016,6 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
       document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
     } catch(_) { return false; }
   }
-  $('copyBtn').addEventListener('click', async () => {
-    const ok = await copyText(buildCopyText());
-    const b = $('copyBtn'); const old = 'Копировать';
-    b.textContent = ok ? 'Скопировано ✓' : 'Не удалось'; setTimeout(() => { b.textContent = old; }, 1600);
-  });
 
   // ---------- уведомление об обновлении законов ----------
   const shortTitle = t => String(t || '').replace(/^Важно\s+/i, '').replace(/\s*\((?:редакция|ред\.).*$/i, '').trim();
@@ -947,13 +1055,13 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   document.querySelectorAll('[data-detail]').forEach(button => button.addEventListener('click', () => setDetail(button.dataset.detail)));
   setMode(store.get('bcore_mode') || 'auto'); setDetail(store.get('bcore_detail') || 'concise');
 
-  // ---------- кнопки приложения для Windows (в браузере скрыты) ----------
+  // ---------- приложение для Windows (в браузере вкладка скрыта) ----------
   // Страница сообщает приложению о действии переходом на служебный адрес: приложение его перехватывает.
   if (window.__BCORE_APP) {
-    $('gear').hidden = false; $('miniBtn').hidden = false;
+    $('tabApp').hidden = false;
     const signal = name => { location.href = '/__bcore/' + name; };
-    $('gear').addEventListener('click', () => signal('settings'));
-    $('miniBtn').addEventListener('click', () => signal('mini'));
+    $('appGear').addEventListener('click', () => signal('settings'));
+    $('appMini').addEventListener('click', () => signal('mini'));
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) signal('hide'); });
   }
 
@@ -989,7 +1097,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   }
 
   // ---------- запрос ----------
-  function renderSource(source, limit){
+  function renderSource(source, limit, refs){
     const card = el('details', 'source');
     const sum = el('summary');
     sum.appendChild(el('div', 'source-title', source.title || 'Источник'));
@@ -999,7 +1107,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     card.appendChild(sum);
     const body = el('div', 'source-body');
     const text = (source.text || '').slice(0, limit || 1800);
-    const parts = (!limit && source.doc_id && source.article && answerRefs[source.doc_id + '|' + source.article]) || [];
+    const parts = (!limit && source.doc_id && source.article && (refs || {})[source.doc_id + '|' + source.article]) || [];
     const box = el('div', 'source-text');
     // Подсветка части статьи, на которую ссылается ответ («ч. 2»).
     const ranges = parts.map(p => { const r = partRange(text, p); return r ? {p, r} : null; }).filter(Boolean).sort((a, b) => a.r[0] - b.r[0]);
@@ -1027,99 +1135,232 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     return card;
   }
 
-  $('askForm').addEventListener('submit', async event => {
-    event.preventDefault();
-    const question = $('question').value.trim();
-    if (!question) return;
-    if (!current){
-      $('hint').textContent = 'Сначала выберите структуру'; $('hint').classList.add('warn');
-      setOpen(true); const box = $('structBtn'); box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
-      box.scrollIntoView({behavior:'smooth', block:'center'});
-      return;
+  // ---------- сообщения чата ----------
+  function histForRequest(){
+    if (!ctxOn) return [];
+    return history.slice(-3).map(t => ({q: String(t.q).slice(0, 500), a: String(t.a || '').slice(0, 800), s: String(t.s || '').slice(0, 600)}));
+  }
+  function pushHistory(entry){ history.push(entry); history = history.slice(-3); }
+  function btn(label, cls){ const b = el('button', cls || 'fb-btn', label); b.type = 'button'; return b; }
+  function needStructure(){
+    $('hint').textContent = 'Сначала выберите структуру'; $('hint').classList.add('warn');
+    setOpen(true); const box = $('structBtn'); box.classList.remove('nudge'); void box.offsetWidth; box.classList.add('nudge');
+    box.scrollIntoView({behavior: 'smooth', block: 'center'});
+  }
+  function setBusy(b){
+    busy = b; const sb = $('submitBtn'); sb.disabled = b;
+    if (b) sb.innerHTML = '<span class="spinner"></span>Поиск…'; else sb.textContent = 'Отправить →';
+  }
+  function addUser(text){
+    const m = el('div', 'msg user'); m.appendChild(el('div', 'bubble', text));
+    threadEl.appendChild(m); msgCount++; syncChat();
+    $('question').placeholder = 'Уточните или задайте следующий вопрос…';
+    return m;
+  }
+
+  // Отзыв 👍/👎 у каждого ответа свой.
+  function buildFeedback(bot){
+    const root = el('div', 'fb'); root.hidden = true;
+    const row = el('div', 'fb-row'); row.appendChild(el('span', '', 'Ответ верный?'));
+    const up = btn('👍 Да'), down = btn('👎 Нет'); row.append(up, down);
+    const more = el('div', 'fb-more'); more.hidden = true;
+    const exp = document.createElement('input'); exp.maxLength = 200; exp.placeholder = 'Какая статья должна быть? Например: УК 10.1 (необязательно)';
+    const com = document.createElement('textarea'); com.maxLength = 500; com.placeholder = 'Что не так в ответе? (необязательно)';
+    const sendWrap = el('div'); const sendBtn = btn('Отправить отзыв'); sendWrap.appendChild(sendBtn); more.append(exp, com, sendWrap);
+    const done = el('div', 'fb-done'); done.hidden = true;
+    root.append(row, more, done, el('div', 'fb-note', 'Вопрос и ответ сохраняются для улучшения бота.'));
+    const THANKS = 'Спасибо! Отзыв сохранён, он поможет улучшить бота.';
+    async function send(rating){
+      const reply = bot._.reply; if (!reply) return;
+      try {
+        const response = await fetch('/api/feedback', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({
+          response_id: reply.id || '', rating, comment: com.value.trim(), expected: exp.value.trim(),
+          question: reply.question, answer: reply.answer.slice(0, 1400), structure: reply.structure})});
+        if (response.status === 401) { location.href = '/login'; return; }
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.detail || 'Не удалось сохранить отзыв.');
+        more.hidden = true; done.hidden = false; done.textContent = THANKS; done.style.color = ''; up.disabled = true; down.disabled = true;
+      } catch (error) { done.hidden = false; done.textContent = error.message; done.style.color = 'var(--red)'; }
     }
+    up.addEventListener('click', () => send('up'));
+    down.addEventListener('click', () => { more.hidden = false; done.hidden = true; com.focus(); });
+    sendBtn.addEventListener('click', () => send('down'));
+    return {root, reset(){ root.hidden = true; more.hidden = true; done.hidden = true; exp.value = ''; com.value = ''; up.disabled = false; down.disabled = false; }};
+  }
+
+  function addBot(userNode){
+    const m = el('div', 'msg bot'), card = el('div', 'bot-card');
+    const head = el('div', 'bot-head'), left = el('div', 'who-row'), tag = el('span', 'tag', '…');
+    left.append(el('span', 'who', 'BCORE'), tag);
+    const acts = el('div', 'head-actions');
+    const shortB = btn('Короче'), longB = btn('Подробнее'), copyB = btn('Копировать');
+    [shortB, longB, copyB].forEach(b => { b.hidden = true; });
+    acts.append(shortB, longB, copyB); head.append(left, acts);
+    const answer = el('div', 'answer'), verify = el('div', 'verify'), und = el('div', 'understand');
+    verify.hidden = true; und.hidden = true;
+    const srcWrap = el('details', 'srcwrap'), srcSum = el('summary', '', 'Источники'), srcBox = el('div', 'sources');
+    srcWrap.append(srcSum, srcBox); srcWrap.hidden = true;
+    m._ = {user: userNode, tag, shortB, longB, copyB, answer, verify, und, srcWrap, srcSum, srcBox,
+           reply: null, sources: [], entry: null, question: '', hist: [], isStatic: false};
+    m._.fb = buildFeedback(m);
+    card.append(head, answer, verify, und, srcWrap, m._.fb.root); m.appendChild(card); threadEl.appendChild(m);
+    copyB.addEventListener('click', async () => {
+      const ok = await copyText(buildCopyText(m._.reply, m._.sources));
+      copyB.textContent = ok ? 'Скопировано ✓' : 'Не удалось'; setTimeout(() => { copyB.textContent = 'Копировать'; }, 1600);
+    });
+    shortB.addEventListener('click', () => regenerate(m, 'concise'));
+    longB.addEventListener('click', () => regenerate(m, 'detailed'));
+    return m;
+  }
+  function resetBotView(bot, text){
+    const c = bot._;
+    c.answer.classList.remove('error'); c.answer.textContent = text;
+    c.verify.hidden = true; c.und.replaceChildren(); c.und.hidden = true;
+    c.srcBox.replaceChildren(); c.srcWrap.hidden = true;
+    c.shortB.hidden = true; c.longB.hidden = true; c.copyB.hidden = true; c.fb.reset();
+  }
+  function fillBot(bot, data, question, s){
+    const c = bot._, sources = data.sources || [];
+    c.answer.classList.remove('error');
+    const refs = setAnswer(c.answer, data.answer || 'Ответ не получен.', sources);
+    showVerification(c.verify, data.verification);
+    showUnderstanding(c.und, data.understanding, question); showTypos(c.und, data.typo_fixes);
+    c.und.hidden = !(showUnd && c.und.childNodes.length);
+    c.srcBox.replaceChildren();
+    sources.forEach(src => c.srcBox.appendChild(renderSource(src, 0, refs)));
+    if (!sources.length) c.srcBox.appendChild(el('div', 'source-meta', 'Подтверждённые источники не найдены.'));
+    c.srcSum.textContent = 'Источники' + (sources.length ? ' · ' + sources.length : '');
+    c.srcWrap.hidden = false; c.srcWrap.open = true;
+    threadEl.querySelectorAll('.msg.bot').forEach(m => { if (m !== bot && m._) m._.srcWrap.open = false; });   // старые ответы сворачиваем
+    c.reply = {id: data.response_id || '', question, answer: data.answer || '', structure: current};
+    c.sources = sources; c.copyB.hidden = false;
+    const canResize = !c.isStatic && !data.deterministic && sources.length > 0;
+    c.shortB.hidden = !(canResize && detail === 'detailed'); c.longB.hidden = !(canResize && detail !== 'detailed');
+    c.fb.root.hidden = c.isStatic;
+    c.tag.textContent = s.name + (c.isStatic ? ' · ' + c.staticTag : ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : ''));
+  }
+
+  // Основной запрос к ИИ. opts.bot — перезаполнить уже существующий ответ (Короче/Подробнее, запасной путь быстрых вопросов).
+  async function ask(question, opts){
+    opts = opts || {};
+    if (busy) return;
+    if (!current) { needStructure(); return; }
     const s = byId(current);
-    $('result').classList.add('show');
-    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false);
-    $('answer').textContent = 'Ищу в документах ' + s.name + '…';
-    $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
-    $('modeTag').textContent = s.name;
-    $('submitBtn').disabled = true; $('submitBtn').innerHTML = '<span class="spinner"></span>Поиск…';
+    let bot = opts.bot;
+    if (!bot) { bot = addBot(addUser(question)); bot._.hist = histForRequest(); }
+    const c = bot._;
+    c.question = question; c.isStatic = false;
+    setBusy(true);
+    resetBotView(bot, 'Ищу в документах ' + s.name + '…'); c.tag.textContent = s.name;
+    (c.user || bot).scrollIntoView({behavior: 'smooth', block: 'start'});
     try {
       const response = await fetch('/api/ask', {
         method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({question, mode, detail, structure: current, history: history.slice(-3)})
+        body: JSON.stringify({question, mode, detail, structure: current, history: opts.hist || c.hist || []})
       });
       if (response.status === 401) { location.href = '/login'; return; }
       const data = await response.json();
       if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
-      setAnswer(data.answer || 'Ответ не получен.', data.sources || []);
-      showUnderstanding(data.understanding); showTypos(data.typo_fixes); showVerification(data.verification);
-      lastReply = {id: data.response_id, question, answer: data.answer || '', structure: current};
-      lastSources = data.sources || []; $('copyBtn').hidden = false; sizeBtns(!data.deterministic && !!(data.sources || []).length);
-      $('fb').hidden = false;
-      history.push({q: question, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
-      $('modeTag').textContent = s.name + ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : '');
-      const sources = data.sources || [];
-      sources.forEach(src => $('sources').appendChild(renderSource(src)));
-      $('sourcesTitle').hidden = !sources.length;
-      if (!sources.length) { $('sources').appendChild(el('div', 'source-meta', 'Подтверждённые источники не найдены.')); $('sourcesTitle').hidden = false; }
-      $('result').scrollIntoView({behavior:'smooth', block:'start'});
+      fillBot(bot, data, question, s);
+      const und = data.understanding || {};
+      const entry = {q: question.slice(0, 500), a: (data.answer || '').slice(0, 600), s: String(und.standalone || question).slice(0, 600)};
+      if (c.entry) Object.assign(c.entry, entry); else { c.entry = entry; pushHistory(entry); }
+      (c.user || bot).scrollIntoView({behavior: 'smooth', block: 'start'});
       loadMe().then(updateInfo);
     } catch (error) {
-      $('answer').textContent = error.message || 'Ошибка запроса.';
-      $('answer').classList.add('error');
-    } finally {
-      $('submitBtn').disabled = false; $('submitBtn').textContent = 'Найти ответ →';
-    }
+      c.answer.textContent = error.message || 'Ошибка запроса.'; c.answer.classList.add('error');
+    } finally { setBusy(false); }
+  }
+  function regenerate(bot, target){
+    if (busy || !bot._.question) return;
+    setDetail(target);
+    ask(bot._.question, {bot, hist: bot._.hist});   // контекст — как на момент исходного вопроса
+  }
+
+  // Готовые ответы (быстрые вопросы, шпаргалки): без ИИ.
+  async function presentStatic(url, question, tagText, pushHist, fallback){
+    if (busy || !current) return;
+    const s = byId(current);
+    const bot = addBot(addUser(question)), c = bot._;
+    c.question = question; c.hist = histForRequest(); c.isStatic = true; c.staticTag = tagText;
+    c.answer.textContent = 'Открываю готовый ответ…'; c.tag.textContent = s.name + ' · ' + tagText;
+    bot.scrollIntoView({behavior: 'smooth', block: 'start'});
+    setBusy(true);
+    try {
+      const r = await fetch(url);
+      if (r.status === 401) { location.href = '/login'; return; }
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.detail || 'Готовый ответ не найден.');
+      fillBot(bot, {answer: data.answer || '', sources: data.sources || []}, data.question || question, s);
+      if (pushHist) { c.entry = {q: question.slice(0, 500), a: (data.answer || '').slice(0, 600), s: question.slice(0, 600)}; pushHistory(c.entry); }
+      bot.scrollIntoView({behavior: 'smooth', block: 'start'});
+    } catch (error) {
+      if (fallback) { setBusy(false); c.isStatic = false; await ask(question, {bot, hist: c.hist}); return; }   // готового ответа нет: обычный поиск
+      c.answer.textContent = error.message || 'Не удалось открыть ответ.'; c.answer.classList.add('error');
+    } finally { setBusy(false); }
+  }
+
+  $('askForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const question = $('question').value.trim();
+    if (!question || busy) return;
+    if (!current) { needStructure(); return; }
+    $('question').value = ''; autosize();
+    ask(question);
   });
   $('question').addEventListener('keydown', event => {
-    if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') $('askForm').requestSubmit();
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
+    const fine = window.matchMedia && window.matchMedia('(pointer:fine)').matches;
+    const picking = !sugBox.hidden && sugIdx >= 0;   // выбор подсказки стрелками обрабатывается ниже
+    if ((fine || event.ctrlKey || event.metaKey) && !picking) { event.preventDefault(); $('askForm').requestSubmit(); }
   });
 
-  // ---------- «Короче / Подробнее» ----------
-  function sizeBtns(show){
-    $('shortBtn').hidden = !(show && detail === 'detailed');
-    $('longBtn').hidden = !(show && detail !== 'detailed');
+  // ---------- шестерёнка: настройки ----------
+  const drawer = $('drawer'); let drFocus = null;
+  function setTab(name){
+    const tab = document.querySelector('.dr-tabs [data-tab="' + name + '"]');
+    if (!tab || tab.hidden) name = 'ui';
+    document.querySelectorAll('.dr-tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+    document.querySelectorAll('.dr-pane').forEach(p => { p.hidden = p.dataset.pane !== name; });
+    store.set('bcore_tab', name);
   }
-  function resize(target){
-    if (!lastReply || $('submitBtn').disabled) return;
-    setDetail(target);
-    if (history.length && history[history.length - 1].q === lastReply.question) history.pop();  // тот же вопрос не должен считаться уточнением
-    $('question').value = lastReply.question;
-    $('askForm').requestSubmit();
+  function openDrawer(tab){
+    drFocus = document.activeElement; setTab(tab || store.get('bcore_tab') || 'ui');
+    drawer.hidden = false; document.body.classList.add('dr-open'); $('drClose').focus({preventScroll: true});
   }
-  $('shortBtn').addEventListener('click', () => resize('concise'));
-  $('longBtn').addEventListener('click', () => resize('detailed'));
+  function closeDrawer(){
+    drawer.hidden = true; document.body.classList.remove('dr-open');
+    if (drFocus && drFocus.focus) drFocus.focus({preventScroll: true});
+  }
+  $('cfgBtn').addEventListener('click', () => openDrawer());
+  $('drClose').addEventListener('click', closeDrawer);
+  drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+  document.querySelectorAll('.dr-tabs [data-tab]').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+  // Esc: сначала закрывается просмотр документа (его обработчик ниже), потом панель настроек.
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !drawer.hidden && $('docView').hidden) { e.preventDefault(); e.stopPropagation(); closeDrawer(); }
+  }, true);
+  $('swCtx').checked = ctxOn; $('swUnd').checked = showUnd;
+  $('swCtx').addEventListener('change', e => { ctxOn = e.target.checked; store.set('bcore_ctx', ctxOn ? 'on' : 'off'); });
+  $('swUnd').addEventListener('change', e => {
+    showUnd = e.target.checked; store.set('bcore_und', showUnd ? 'on' : 'off');
+    document.querySelectorAll('.understand').forEach(b => { b.hidden = !(showUnd && b.childNodes.length); });
+  });
+  function setFs(v){
+    if (!['s', 'm', 'l'].includes(v)) v = 'm';
+    document.documentElement.dataset.fs = v; store.set('bcore_fs', v);
+    document.querySelectorAll('.segmented [data-fs]').forEach(b => b.classList.toggle('active', b.dataset.fs === v));
+  }
+  document.querySelectorAll('.segmented [data-fs]').forEach(b => b.addEventListener('click', () => setFs(b.dataset.fs)));
+  setFs(store.get('bcore_fs') || 'm');
 
   // ---------- быстрые вопросы: готовые ответы без ИИ ----------
   async function runQuick(item){
-    if ($('submitBtn').disabled) return;
-    if (!item.id) { $('question').value = item.q; $('askForm').requestSubmit(); return; }
-    const s = byId(current);
-    $('question').value = item.q;
-    $('result').classList.add('show');
-    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; showTypos([]);
-    resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false); $('fb').hidden = true;
-    $('answer').textContent = 'Открываю готовый ответ…';
-    $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
-    $('modeTag').textContent = s.name + ' · ГОТОВЫЙ ОТВЕТ';
-    try {
-      const r = await fetch('/api/quick?id=' + encodeURIComponent(item.id) + '&structure=' + encodeURIComponent(current));
-      if (r.status === 401) { location.href = '/login'; return; }
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || 'нет готового ответа');
-      setAnswer(data.answer || '', data.sources || []);
-      lastReply = {id: '', question: item.q, answer: data.answer || '', structure: current};
-      lastSources = data.sources || []; $('copyBtn').hidden = false;
-      history.push({q: item.q, a: (data.answer || '').slice(0, 600)}); history = history.slice(-3); $('newDialog').hidden = false;
-      const sources = data.sources || [];
-      sources.forEach(src => $('sources').appendChild(renderSource(src)));
-      $('sourcesTitle').hidden = !sources.length;
-      $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
-    } catch (error) {
-      $('askForm').requestSubmit();  // готового ответа нет (например, старая версия сервера): обычный поиск
-    }
+    if (busy || !current) return;
+    if (!item.id) { ask(item.q); return; }
+    await presentStatic('/api/quick?id=' + encodeURIComponent(item.id) + '&structure=' + encodeURIComponent(current), item.q, 'ГОТОВЫЙ ОТВЕТ', true, true);
   }
+
   // ---------- шпаргалки по структуре (2.10): из карточек знаний, без ИИ ----------
   let cheatSeq = 0, cheatAll = false, cheatItems = [];
   async function loadCheats(){
@@ -1149,36 +1390,16 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
   }
   $('cheatMore').addEventListener('click', () => { cheatAll = !cheatAll; renderCheats(); });
   async function runCheat(it){
-    if ($('submitBtn').disabled || !current) return;
-    const s = byId(current);
-    $('result').classList.add('show');
-    $('answer').classList.remove('error'); $('understand').hidden = true; $('verify').hidden = true; showTypos([]);
-    resetFeedback(); $('copyBtn').hidden = true; sizeBtns(false); $('fb').hidden = true;
-    $('answer').textContent = 'Открываю шпаргалку…';
-    $('sources').replaceChildren(); $('sourcesTitle').hidden = true;
-    $('modeTag').textContent = (s ? s.name + ' · ' : '') + 'ШПАРГАЛКА';
-    try {
-      const r = await fetch('/api/cheatsheet?id=' + encodeURIComponent(it.id) + '&structure=' + encodeURIComponent(current));
-      if (r.status === 401) { location.href = '/login'; return; }
-      const data = await r.json();
-      if (!r.ok) throw new Error(data.detail || 'Шпаргалка не найдена.');
-      setAnswer(data.answer || '', data.sources || []);
-      lastReply = {id: '', question: data.question || it.title, answer: data.answer || '', structure: current};
-      lastSources = data.sources || []; $('copyBtn').hidden = false;
-      const sources = data.sources || [];
-      sources.forEach(src => $('sources').appendChild(renderSource(src)));
-      $('sourcesTitle').hidden = !sources.length;
-      $('result').scrollIntoView({behavior: 'smooth', block: 'start'});
-    } catch (error) {
-      $('answer').textContent = error.message || 'Не удалось открыть шпаргалку.'; $('answer').classList.add('error');
-    }
+    if (busy || !current) return;
+    closeDrawer();
+    await presentStatic('/api/cheatsheet?id=' + encodeURIComponent(it.id) + '&structure=' + encodeURIComponent(current), it.title, 'ШПАРГАЛКА', false, false);
   }
   let quickExpanded = false;
   function renderQuick(){
     const box = $('quick'), row = $('quickRow'); row.replaceChildren();
     const info = serverInfo[current] || {};
     const items = (info.quick || []).map(x => typeof x === 'string' ? {id: '', q: x} : x).filter(x => x && x.q);
-    if (!current || !items.length) { box.hidden = true; return; }
+    if (!current || !items.length || msgCount > 0) { box.hidden = true; return; }
     const LIMIT = 4, shown = quickExpanded ? items : items.slice(0, LIMIT);
     shown.forEach(item => {
       const b = el('button', '', item.q); b.type = 'button';
@@ -1429,17 +1650,6 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     if (e.key === 'Escape' && !$('docView').hidden) { e.preventDefault(); e.stopPropagation(); closeDoc(); }
   }, true);
 
-  $('actFind').addEventListener('click', () => {
-    const box = $('artBox'); box.open = true;
-    box.scrollIntoView({behavior:'smooth', block:'center'});
-    setTimeout(() => $('artQ').focus(), 250);
-  });
-  $('actDocs').addEventListener('click', () => {
-    const card = $('quickDocs');
-    card.scrollIntoView({behavior:'smooth', block:'center'});
-    card.classList.remove('actions-flash'); void card.offsetWidth; card.classList.add('actions-flash');
-    const first = card.querySelector('.qd'); if (first) setTimeout(() => first.focus({preventScroll:true}), 300);
-  });
   loadQuick(); loadInfo();
 })();
 </script>
@@ -1498,7 +1708,7 @@ html[data-theme="paper"] .docview,html[data-theme="dossier"] .docview{background
     };
     rec.onend=function(){
       setOn(false);
-      if(gotText){say('Проверьте текст и нажмите «Найти ответ».');q.focus()}
+      if(gotText){say('Проверьте текст и нажмите «Отправить».');q.focus()}
       else if(!/Нет доступа|не расслышал|не найден|нужен интернет|Не получилось/.test(hint.textContent)) say('');
     };
     try{rec.start()}catch(e){setOn(false);say('Не удалось включить микрофон.',true)}
