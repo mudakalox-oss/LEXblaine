@@ -903,6 +903,13 @@ def run_golden() -> dict[str, Any]:
     total += len(quick_items_all())
     for problem in quick_problems:
         failed.append({"q": "[быстрый вопрос] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
+    # Матрица «структура × действие»: каждая клетка и каждый контрольный вопрос считаются как отдельная проверка.
+    total += phrases_size()
+    for problem in check_phrases():
+        failed.append({"q": "[подсказка] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
+    total += matrix_size()
+    for problem in check_matrix():
+        failed.append({"q": "[матрица] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
     return {"total": total, "passed": total - len(failed), "failed": failed,
             "ms": int((time.perf_counter() - started) * 1000)}
 
@@ -986,6 +993,263 @@ def check_quick() -> list[dict[str, str]]:
     return problems
 
 
+# ---------- матрица «структура × действие»: кто вправе задержать, обыскать, назначить штраф, выдать ордер ----------
+MATRIX_FILE = DATA_DIR / "matrix.json"
+_MATRIX_CACHE: dict[str, Any] = {"signature": None, "data": {}}
+_MATRIX_CIRCUMSTANCE_RE = re.compile(
+    r"(?<!\w)(?:если|когда|после|без|пока|случае|который|которого|которому|потому|чтобы|из-за|во время|за|при|от|про|на|под|в|по)(?!\w)")
+_MATRIX_CUE_RE = re.compile(r"(?<!\w)(?:может|могут|вправе|имеет|имеют|можно|разрешено|полномочн\w*|право|кто|ли)(?!\w)")
+
+
+def load_matrix() -> dict[str, Any]:
+    """Матрица полномочий (data/matrix.json): готовые ответы на простые вопросы «может ли X сделать Y» без ИИ."""
+    try:
+        stat = MATRIX_FILE.stat()
+        signature: Any = (stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return {}
+    if _MATRIX_CACHE["signature"] == signature:
+        return _MATRIX_CACHE["data"]
+    try:
+        raw = json.loads(MATRIX_FILE.read_text(encoding="utf-8"))
+        data: dict[str, Any] = raw if isinstance(raw.get("cells"), dict) and isinstance(raw.get("actions"), dict) else {}
+        if data:
+            data["_action_re"] = {
+                aid: re.compile("|".join(f"(?:{p})" for p in (a.get("patterns") or [])))
+                for aid, a in data["actions"].items() if a.get("patterns")}
+            data["_alias_re"] = {
+                sid: re.compile("|".join(f"(?<!\\w)(?:{p})" for p in pats))
+                for sid, pats in (data.get("aliases") or {}).items() if pats}
+    except (OSError, ValueError, AttributeError, re.error):
+        data = {}
+    _MATRIX_CACHE["signature"] = signature
+    _MATRIX_CACHE["data"] = data
+    return data
+
+
+def _matrix_refs_line(refs: list[dict[str, Any]], labels: dict[str, str]) -> str:
+    return "; ".join(f"{labels.get(str(r.get('doc')), str(r.get('doc')))} ст. {r.get('article')}" for r in refs)
+
+
+def _matrix_body(text: str) -> str:
+    """Текст клетки без повтора метки («Да.», «Нет.», «Ограниченно:», «В базе нет:»), с заглавной буквы."""
+    body = re.sub(r"^(?:Да\.|Нет\.|Ограниченно:|В базе нет:)\s*", "", text.strip())
+    return body[:1].upper() + body[1:]
+
+
+def _matrix_short(text: str, limit: int = 170) -> str:
+    body = _matrix_body(text)
+    if len(body) <= limit:
+        return body
+    return body[:limit].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def matrix_lookup(question: str, structure_id: str = "") -> dict[str, Any] | None:
+    """Простой вопрос «может ли <структура> <действие>» / «кто вправе <действие>»: ответ из матрицы.
+    Любое обстоятельство в вопросе (если, при, без, за что...) отправляет вопрос в обычный путь с ИИ."""
+    data = load_matrix()
+    if not data:
+        return None
+    text = norm(question)
+    count = len(text.split())
+    if count < 2 or count > 10 or extract_article(question):
+        return None
+    # «посадить в КПЗ» — часть самого действия, а не обстоятельство.
+    plain = re.sub(r"(?<!\w)в\s+(?=(?:кпз|сизо|тюрьм))", "", text)
+    if _MATRIX_CIRCUMSTANCE_RE.search(plain) or not _MATRIX_CUE_RE.search(text):
+        return None
+    actions = [aid for aid, rx in data["_action_re"].items() if rx.search(text)]
+    if len(actions) != 1:
+        return None
+    action = actions[0]
+    mentioned = [sid for sid, rx in data["_alias_re"].items() if rx.search(text) and sid in data["cells"]]
+    if len(mentioned) > 1:
+        return None
+    labels = data.get("doc_labels") or {}
+    status_labels = data.get("status_labels") or {}
+    title = str(data["actions"][action].get("title") or action)
+    names = {item["id"]: item["name"] for item in load_structures().values()}
+    if not mentioned and re.search(r"(?<!\w)кто(?!\w)", text):
+        lines, refs, statuses = [], [], {}
+        for sid, acts in data["cells"].items():
+            cell = acts.get(action)
+            if not cell:
+                continue
+            statuses[sid] = cell["status"]
+            lines.append(f"• {names.get(sid, sid)}: {status_labels.get(cell['status'], cell['status'])}. {_matrix_short(cell['text'])}")
+            for ref in cell.get("refs") or []:
+                if ref not in refs and len(refs) < 8:
+                    refs.append(ref)
+        if not lines:
+            return None
+        answer = (f"Кто вправе {title}, по базе:\n" + "\n".join(lines)
+                  + "\n\nЭто общий ответ по нормам. Выберите структуру или опишите ситуацию, и я отвечу точнее.")
+        return {"answer": answer, "refs": refs, "action": action, "mode": "list", "statuses": statuses}
+    sid = mentioned[0] if mentioned else structure_id
+    cell = (data["cells"].get(sid) or {}).get(action)
+    if not cell:
+        return None
+    answer = (f"{names.get(sid, sid)}: {title}. {status_labels.get(cell['status'], cell['status'])}.\n\n{_matrix_body(cell['text'])}\n\n"
+              f"Основания: {_matrix_refs_line(cell.get('refs') or [], labels)}.\n"
+              "Это общий ответ по нормам. Если вопрос про конкретную ситуацию, опишите её: условия могут изменить вывод.")
+    return {"answer": answer, "refs": cell.get("refs") or [], "action": action, "mode": "single", "sid": sid,
+            "status": cell["status"]}
+
+
+def matrix_context(question: str, chunks: list[dict[str, Any]], results: list[dict[str, Any]],
+                   structure_id: str) -> tuple[list[dict[str, Any]], str]:
+    """Режим логики: подкладывает проверенные статьи и выводы матрицы по действиям, о которых идёт речь."""
+    data = load_matrix()
+    if not data or not structure_id:
+        return results, ""
+    text = norm(question)
+    actions = [aid for aid, a in data["actions"].items() if a.get("context") and re.search(a["context"], text)][:3]
+    if not actions:
+        return results, ""
+    mentioned = [sid for sid, rx in data["_alias_re"].items() if rx.search(text) and sid in data["cells"]]
+    sids = [structure_id] + [sid for sid in mentioned if sid != structure_id]
+    names = {item["id"]: item["name"] for item in load_structures().values()}
+    status_labels = data.get("status_labels") or {}
+    notes, refs = [], []
+    for action in actions:
+        for sid in sids[:2]:
+            cell = (data["cells"].get(sid) or {}).get(action)
+            if not cell or len(notes) >= 4:
+                continue
+            notes.append(f"[{names.get(sid, sid)}: {data['actions'][action].get('title')}] "
+                         f"{status_labels.get(cell['status'], cell['status'])}. {_matrix_body(cell['text'])}")
+            refs.extend(r for r in cell.get("refs") or [] if r not in refs)
+    if not notes:
+        return results, ""
+    index: dict[tuple[str, str], dict[str, Any]] = {}
+    for chunk in chunks:
+        if not chunk.get("mention_only"):
+            index.setdefault((str(chunk.get("doc_id")), str(chunk.get("article"))), chunk)
+    present = {(str(r.get("doc_id")), str(r.get("article"))) for r in results}
+    extra = []
+    for ref in refs:
+        key = (str(ref.get("doc")), str(ref.get("article")))
+        if key in index and key not in present and len(extra) < 5:
+            extra.append({**index[key], "score": 1})
+            present.add(key)
+    # После трёх лучших находок поиска, чтобы статьи не срезались лимитом контекста.
+    merged = results[:3] + extra + results[3:]
+    hint = (" ПРОВЕРЕННЫЕ НОРМЫ ПО ПОЛНОМОЧИЯМ (общие правила из базы; условия всё равно проверь по фактам вопроса): "
+            + " | ".join(notes))
+    return merged, hint
+
+
+def check_matrix() -> list[dict[str, str]]:
+    """Ссылки и цитаты клеток матрицы должны быть в базе; контрольные вопросы должны давать ожидаемый результат."""
+    problems: list[dict[str, str]] = []
+    data = load_matrix()
+    if not data:
+        return [{"id": "matrix", "problem": "data/matrix.json не найден или повреждён"}]
+    index: dict[tuple[str, str], str] = {}
+    for chunk in all_chunks(load_db()):
+        if not chunk.get("mention_only"):
+            index.setdefault((str(chunk.get("doc_id")), str(chunk.get("article"))), str(chunk.get("text") or ""))
+    for sid, acts in data["cells"].items():
+        for aid, cell in acts.items():
+            tag = f"матрица {sid}/{aid}"
+            if cell.get("status") not in (data.get("status_labels") or {}):
+                problems.append({"id": tag, "problem": "неизвестный status"})
+            if not str(cell.get("text") or "").strip() or not cell.get("refs"):
+                problems.append({"id": tag, "problem": "пустой текст или нет ссылок"})
+            for ref in cell.get("refs") or []:
+                if (str(ref.get("doc")), str(ref.get("article"))) not in index:
+                    problems.append({"id": tag, "problem": f"нет статьи {ref.get('doc')} {ref.get('article')} в базе"})
+            for chk in cell.get("check") or []:
+                body = index.get((str(chk.get("doc")), str(chk.get("article"))))
+                if body is None:
+                    problems.append({"id": tag, "problem": f"нет статьи {chk.get('doc')} {chk.get('article')} в базе"})
+                elif str(chk.get("contains", "")).lower() not in body.lower():
+                    problems.append({"id": tag, "problem": f"в {chk.get('doc')} {chk.get('article')} нет текста «{chk.get('contains')}»"})
+    for case in data.get("tests") or []:
+        hit = matrix_lookup(str(case.get("q") or ""), str(case.get("structure") or ""))
+        tag = "матрица-тест: " + str(case.get("q"))[:60]
+        if case.get("none"):
+            if hit:
+                problems.append({"id": tag, "problem": "вопрос с обстоятельствами не должен отвечаться из матрицы"})
+        elif not hit:
+            problems.append({"id": tag, "problem": "матрица не ответила"})
+        else:
+            if case.get("action") and hit["action"] != case["action"]:
+                problems.append({"id": tag, "problem": f"действие {hit['action']}, ожидалось {case['action']}"})
+            if case.get("status") and hit.get("status") != case["status"]:
+                problems.append({"id": tag, "problem": f"статус {hit.get('status')}, ожидалось {case['status']}"})
+            if case.get("struct") and hit.get("sid") != case["struct"]:
+                problems.append({"id": tag, "problem": f"структура {hit.get('sid')}, ожидалось {case['struct']}"})
+            if case.get("who") and (hit.get("statuses") or {}).get(case["who"]) != "yes":
+                problems.append({"id": tag, "problem": f"в списке нет «Да» для {case['who']}"})
+    return problems
+
+
+def matrix_size() -> int:
+    data = load_matrix()
+    return sum(len(acts) for acts in (data.get("cells") or {}).values()) + len(data.get("tests") or [])
+
+
+# ---------- подсказки «Скажи: …» по ситуации: разные тексты для силовиков и адвоката ----------
+PHRASES_FILE = DATA_DIR / "phrases.json"
+
+
+def load_phrases() -> dict[str, Any]:
+    try:
+        data = json.loads(PHRASES_FILE.read_text(encoding="utf-8"))
+        return data if isinstance(data.get("situations"), list) else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def phrase_tips(question: str, structure_id: str) -> list[dict[str, str]]:
+    """До четырёх фраз по ситуации из вопроса. Без ИИ: только заранее проверенные тексты."""
+    data = load_phrases()
+    side = next((name for name, ids in (data.get("sides") or {}).items() if structure_id in ids), "")
+    if not side:
+        return []
+    text = norm(question)
+    labels = data.get("doc_labels") or {}
+    tips: list[dict[str, str]] = []
+    matched = 0
+    for situation in data.get("situations") or []:
+        if matched >= 2 or not re.search(situation.get("match") or r"(?!)", text):
+            continue
+        matched += 1
+        for line in situation.get(side) or []:
+            if len(tips) < 4:
+                refs = "; ".join(f"{labels.get(r['doc'], r['doc'])} ст. {r['article']}" for r in line.get("refs") or [])
+                tips.append({"when": str(line.get("when") or ""), "say": str(line.get("say") or ""), "ref": refs})
+    return tips
+
+
+def check_phrases() -> list[dict[str, str]]:
+    data = load_phrases()
+    if not data:
+        return [{"id": "phrases", "problem": "data/phrases.json не найден или повреждён"}]
+    index: dict[tuple[str, str], str] = {}
+    for chunk in all_chunks(load_db()):
+        if not chunk.get("mention_only"):
+            index.setdefault((str(chunk.get("doc_id")), str(chunk.get("article"))), str(chunk.get("text") or "").lower())
+    problems = []
+    for situation in data["situations"]:
+        for side in data.get("sides") or {}:
+            for line in situation.get(side) or []:
+                tag = f"подсказка {situation.get('id')}/{side}"
+                for ref in line.get("refs") or []:
+                    if (ref.get("doc"), ref.get("article")) not in index:
+                        problems.append({"id": tag, "problem": f"нет статьи {ref.get('doc')} {ref.get('article')}"})
+                for chk in line.get("check") or []:
+                    if str(chk.get("contains", "")).lower() not in index.get((chk.get("doc"), chk.get("article")), ""):
+                        problems.append({"id": tag, "problem": f"нет текста «{chk.get('contains')}»"})
+    return problems
+
+
+def phrases_size() -> int:
+    data = load_phrases()
+    return sum(len(s.get(side) or []) for s in data.get("situations") or [] for side in data.get("sides") or {})
+
+
 LOGIC_TESTS_FILE = DATA_DIR / "logic_tests.json"
 
 
@@ -1015,9 +1279,10 @@ def run_logic_tests() -> dict[str, Any]:
             cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
             found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
             found = add_mentioned_structures(standalone, chunks, found, structure_obj)[0]
+            found, matrix_note = matrix_context(standalone, chunks, found, str((structure_obj or {}).get("id") or ""))
             answer, error = groq_answer(
                 question, found, "concise", "deep", GROQ_DEEP_MODEL, "base", name, True,
-                cards_hint(cards or []), "", "", "", False, False, True)
+                cards_hint(cards or []) + matrix_note, "", "", "", False, False, True)
         except Exception as exc:
             failed.append({"q": question, "problems": [f"ошибка {type(exc).__name__}"], "answer": ""})
             continue
@@ -3295,6 +3560,7 @@ LOGIC_PROMPT_BUILTIN = (
     "4. ЕСЛИ НОРМ ПО ВОПРОСУ НЕТ ВООБЩЕ, так и скажи: «В базе этого нет». Назови ближайшие найденные нормы и что именно они не решают. Ничего не придумывай, чтобы закрыть пробел. То, что разрешающей нормы нет, само по себе не значит, что действие запрещено, и наоборот.\n"
     "\n"
     "5. КАК РАССУЖДАТЬ. Сначала пойми, что в вопросе юридически важно: кто действует и из какой он структуры, в отношении кого, на каком основании, на каком этапе, что уже нарушено. Затем для каждого факта найди норму. Проверь условия нормы: кто вправе, при каком основании, в какой срок, в каком порядке. Если хотя бы одно условие по фактам вопроса не выполнено, ответ «Нет» или «Только при условии …», и назови невыполненное условие. Если в ситуации есть нарушение процедуры (без зачитывания прав, без ордера, сверх срока), сначала скажи, как норма это оценивает, потом отвечай на вопрос.\n"
+    "Если рядом есть «ПРОВЕРЕННЫЕ НОРМЫ ПО ПОЛНОМОЧИЯМ», начинай с них, но они общие: всё равно проверь, выполнены ли их условия по фактам вопроса. Когда действий несколько (задержал, обыскал, применил силу), оцени каждое отдельно: законность одного не делает законным следующее. Для силы, спецсредств и оружия проверь три вещи: есть ли основание из статьи, соразмерно ли средство угрозе и было ли предупреждение, если об этом говорит статья из источников.\n"
     "\n"
     "6. КОГДА НОРМЫ РАСХОДЯТСЯ. Общее правило и исключение читай вместе. Специальная норма о конкретной ситуации или структуре важнее общей. Более новая редакция (дата в названии документа) важнее старой. Закон структуры важнее её внутреннего устава, если они противоречат. Применяй это только если уровень и дата документов видны из источников; иначе назови обе нормы и скажи, что приоритет из базы не ясен. Молча не выбирай.\n"
     "\n"
@@ -4286,6 +4552,7 @@ async def api_status():
         "database_sha256": _CHUNK_CACHE.get("checksum"),
         "schema_version": 1,
         "prompts": prompts_status(),
+        "matrix_cells": matrix_size(),
         "answer_check": ANSWER_CHECK_STATUS,
     }
 
@@ -4583,6 +4850,14 @@ def build_doc_view(doc_id: str) -> dict[str, Any] | None:
     return view
 
 
+@app.get("/api/tips")
+async def api_tips(request: Request, q: str = "", structure: str = ""):
+    """Подсказки «Скажи: …» к вопросу: без ИИ, квота не тратится."""
+    principal = require_principal(request)
+    ensure_structure_allowed(principal, structure)
+    return {"tips": phrase_tips(q[:500], structure)}
+
+
 @app.get("/api/quick_docs")
 async def api_quick_docs(request: Request):
     """Список документов для блока «Быстрый доступ» (только те, что есть в базе и доступны ключу)."""
@@ -4655,6 +4930,21 @@ async def api_ask(payload: AskRequest, request: Request):
     client_key = client_ip(request)
     if not request_allowed(client_key):
         raise HTTPException(status_code=429, detail="Слишком много запросов. Попробуйте через минуту.")
+    if not history and structure is not None and structure.get("docs"):
+        matrix_hit = matrix_lookup(question, structure["id"])
+        if matrix_hit:
+            # Ответ без ИИ и без поиска: квота не тратится.
+            result = {
+                "answer": matrix_hit["answer"], "sources": quick_sources({"refs": matrix_hit["refs"]}),
+                "question": question, "cached": False, "mode": mode, "effective_mode": "matrix", "detail": detail,
+                "model": None, "role": role, "structure": structure["id"], "ai_error": None,
+                "deterministic": True, "matrix": True,
+                "timings_ms": {"search": 0, "groq": 0, "total": int((time.perf_counter() - started) * 1000)},
+            }
+            _ANALYTICS["matrix_answer"] += 1
+            result["response_id"] = remember_response(result, structure["id"], principal, "")
+            return result
+
     charge_quota(principal)
 
     db_started = time.perf_counter()
@@ -4851,6 +5141,9 @@ async def api_ask(payload: AskRequest, request: Request):
     if other_structures:
         hints += (" В вопросе названа другая структура (" + ", ".join(other_structures) + "): её полномочия добавлены в источники. "
                   "Раздели в ответе, что вправе она и что вправе пользователь, и не приписывай одной структуре полномочия другой.")
+    if logic_question and not article_request and structure is not None:
+        results, matrix_note = matrix_context(search_question, chunks, results, structure["id"])
+        hints += matrix_note
     if compound_parts:
         hints += (" Вопрос составной. Ответь отдельно на каждую часть, по порядку: "
                   + " | ".join(f"({i}) {part}" for i, part in enumerate(compound_parts, 1))
