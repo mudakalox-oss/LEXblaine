@@ -1370,7 +1370,9 @@ def detention_kit(answer: str, structure_id: str) -> dict[str, Any]:
         title = re.sub(r"^Статья\s+[\d.]+\.?\s*(?:\([^)]*\)\s*)?", "", lines[0])[:120]
         head = f"{label} ст. {number} «{title}»"
         result: dict[str, Any] = {"cheat": [head] + penalties[:4], "text": ""}
-        if structure_id in ("lspd", "lssd", "fib", "usss", "sang"):
+        # Блок «К задержанию» только там, где статья допускает арест или лишение свободы (ПК ст. 16 и 24).
+        custodial = any(re.search(r"арест|лишени|свобод", line, re.I) for line in penalties)
+        if custodial and structure_id in ("lspd", "lssd", "fib", "usss", "sang"):
             result["text"] = (
                 f"Я [должность, фамилия], {structure_id.upper()}. Вы задержаны по подозрению в нарушении: {head}.\n"
                 "Наказание по статье:\n" + "\n".join(penalties[:4]) + "\n\n"
@@ -5461,7 +5463,7 @@ async def api_ask(payload: AskRequest, request: Request):
             print(f"LEX_SUPPORT_CHECK_ERROR {type(exc).__name__}")
         if unsupported:
             _ANALYTICS["support_check_flagged"] += 1
-            answer += "\n⚠ Проверьте по тексту источников, это утверждение не подтверждено: " + "; ".join(f"«{x}»" for x in unsupported)
+            answer += "\n⚠ Часть ответа не нашла прямого подтверждения в источниках. Нажмите «Подробнее» и сверьтесь со статьёй."
 
     verification = None
     if answer:
@@ -5854,7 +5856,7 @@ def groq_answer(
     if logic and not advice and not cite:
         logic_prompt = load_logic_prompt()
         format_rules = logic_prompt["prompt"]
-    if steps and not advice and not cite:
+    if steps and not advice and not cite and detail == "detailed":
         format_rules = (
             "ФОРМАТ ОТВЕТА для вопроса «что делать / в каком порядке» (строго, без вступления), три блока, каждый с новой строки:\n"
             "• Порядок действий: пронумерованные шаги «1.», «2.», «3.» (от 3 до 7). Каждый шаг: что именно сделать, срок или число, если оно есть "
