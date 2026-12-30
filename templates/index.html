@@ -453,13 +453,27 @@ html:root body .composer :is(.sug,.hint-row,.mic-hint){grid-column:1/-1}
 html:root body .composer .hint-row{display:flex;gap:12px;align-items:center;padding:0 6px}
 html:root body .composer .hint-row>*{margin:0}
 html:root body .composer .mic-hint:empty{display:none}
-html:root body .thread .msg.bot:has(~ .msg.user) :is(.fb,.head-actions,.tips,.verify){display:none}
+html:root body .thread .msg.bot:has(~ .msg.user) :is(.fb,.head-actions,.tips,.verify,.kit){display:none}
 html:root body .fb:has(.fb-done:not([hidden])) :is(.fb-row,.fb-note){display:none}
 html:root body .fb-note{display:none}
 html:root body .head-actions button{min-height:34px;padding:6px 12px}
 html:root body .fb button{min-height:36px;padding:6px 14px}
 html:root body .verify{font-size:12.5px;padding:6px 0;border:0;background:none}
 html[data-theme="search"] body .composer{bottom:calc(60px + env(safe-area-inset-bottom));box-shadow:0 12px 0 var(--bg)}
+html:root body :is(.bot-head .tag,.understand){display:none!important}
+html:root body .kit{margin-top:12px;display:grid;gap:8px}
+html:root body .cheat{border-left:3px solid var(--accent);padding:4px 0 4px 10px;font-size:14px;line-height:1.45}
+html:root body .cheat b{display:block}
+html:root body .kit details{background:var(--panel2);border-radius:12px;padding:0 12px}
+html:root body .kit summary{padding:12px 0;font-weight:700;cursor:pointer}
+html:root body .kit-text{white-space:pre-wrap;line-height:1.55;margin:0 0 10px}
+html:root body .quote summary{list-style:none;padding:8px 0;font-weight:400}
+html:root body .quote .qline{display:block;color:var(--accent);line-height:1.5;margin-bottom:4px}
+html:root body .quote .qhead{display:block;font-size:12.5px;color:var(--muted);text-decoration:underline}
+html:root body .warn-sense{border:1px solid var(--red);color:var(--red);border-radius:12px;padding:10px 12px;font-size:14px}
+html:root body .askbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html:root body .askbox span{flex:1 0 100%;font-weight:700}
+html:root body .askbox button{min-height:40px}
 </style>
 </head>
 <body>
@@ -755,6 +769,7 @@ html[data-theme="search"] body .composer{bottom:calc(60px + env(safe-area-inset-
     renderQuick();
   }
   function clearThread(){
+    saved.length = 0; try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
     threadEl.querySelectorAll('.msg, .divider').forEach(n => n.remove());
     msgCount = 0; history = []; $('question').placeholder = DEFAULT_PH; syncChat();
   }
@@ -1103,7 +1118,8 @@ html[data-theme="search"] body .composer{bottom:calc(60px + env(safe-area-inset-
            reply: null, sources: [], entry: null, question: '', hist: [], isStatic: false};
     m._.fb = buildFeedback(m);
     m._.tips = el('div', 'tips');
-    card.append(head, answer, m._.tips, verify, und, srcWrap, m._.fb.root); m.appendChild(card); threadEl.appendChild(m);
+    m._.kit = el('div', 'kit');
+    card.append(head, answer, m._.kit, m._.tips, verify, und, srcWrap, m._.fb.root); m.appendChild(card); threadEl.appendChild(m);
     copyB.addEventListener('click', async () => {
       const ok = await copyText(buildCopyText(m._.reply, m._.sources));
       copyB.textContent = ok ? 'Скопировано ✓' : 'Не удалось'; setTimeout(() => { copyB.textContent = 'Копировать'; }, 1600);
@@ -1116,9 +1132,67 @@ html[data-theme="search"] body .composer{bottom:calc(60px + env(safe-area-inset-
     const c = bot._;
     c.answer.classList.remove('error'); c.answer.textContent = text;
     c.verify.hidden = true; c.und.replaceChildren(); c.und.hidden = true;
-    c.srcBox.replaceChildren(); c.srcWrap.hidden = true; c.tips.replaceChildren();
+    c.srcBox.replaceChildren(); c.srcWrap.hidden = true; c.tips.replaceChildren(); c.kit.replaceChildren();
     c.shortB.hidden = true; c.longB.hidden = true; c.copyB.hidden = true; c.fb.reset();
   }
+  // Переписка переживает перезагрузку страницы (12 часов, до 10 ответов).
+  const SAVE_KEY = 'bcore_thread';
+  const saved = [];
+  function remember(c, question, data, sid){
+    if (!c.rec) { c.rec = {}; saved.push(c.rec); if (saved.length > 10) saved.shift(); }
+    Object.assign(c.rec, {q: question, data, sid, at: Date.now()});
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (_) {}
+  }
+  let restore = [];
+  try { restore = JSON.parse(localStorage.getItem(SAVE_KEY) || '[]').filter(r => r && Date.now() - r.at < 43200000); } catch (_) {}
+  let tries = 0;
+  const timer = setInterval(() => {
+    if (!restore.length || msgCount || ++tries > 40) { clearInterval(timer); return; }
+    if (!current || !byId(current)) return;
+    clearInterval(timer);
+    restore.filter(r => r.sid === current).forEach(r => {
+      const bot = addBot(addUser(r.q)); fillBot(bot, r.data, r.q, byId(r.sid));
+      const entry = {q: r.q.slice(0, 500), a: String(r.data.answer || '').slice(0, 600), s: r.q.slice(0, 600)};
+      bot._.entry = entry; pushHistory(entry);
+    });
+  }, 250);
+
+  // Шпаргалка и готовый текст «К задержанию» по статье из ответа.
+  async function loadKit(c, answer, structure, question, detail){
+    c.kit.replaceChildren(); c.kitFor = answer;
+    try {
+      const r = await fetch('/api/kit', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({answer, structure, question, detail})});
+      if (!r.ok || c.kitFor !== answer) return;
+      const k = await r.json();
+      c.kit.replaceChildren();
+      if (k.warning) c.kit.appendChild(el('div', 'warn-sense', '⚠ ' + k.warning));
+      (k.quotes || []).forEach(item => {
+        const full = el('details', 'quote'), sum = el('summary');
+        item.lines.forEach(line => sum.appendChild(el('span', 'qline', '«' + line + '»')));
+        sum.appendChild(el('span', 'qhead', item.head + ' — открыть статью'));
+        full.append(sum, el('p', 'kit-text', item.full)); c.kit.appendChild(full);
+      });
+      if (k.ask && k.ask.options) {
+        const box = el('div', 'askbox'); box.appendChild(el('span', '', k.ask.question));
+        k.ask.options.forEach(o => {
+          const b = btn(o[0]);
+          b.addEventListener('click', () => { $('question').value = o[1]; $('askForm').requestSubmit(); });
+          box.appendChild(b);
+        });
+        c.kit.appendChild(box);
+      }
+      if (!k.cheat) return;
+      const cheat = el('div', 'cheat'); cheat.appendChild(el('b', '', k.cheat[0]));
+      k.cheat.slice(1).forEach(line => cheat.appendChild(el('div', '', line)));
+      c.kit.appendChild(cheat);
+      if (!k.text) return;
+      const box = el('details'), copy = btn('Копировать текст');
+      copy.addEventListener('click', async () => { copy.textContent = (await copyText(k.text)) ? 'Скопировано ✓' : 'Не удалось'; });
+      box.append(el('summary', '', 'К задержанию'), el('p', 'kit-text', k.text), copy);
+      c.kit.appendChild(box);
+    } catch (_) {}
+  }
+
   // Подсказки «Скажи: …»: нажатие копирует фразу.
   async function loadTips(c, question, structure){
     c.tips.replaceChildren(); c.tipsFor = question;
@@ -1158,6 +1232,8 @@ html[data-theme="search"] body .composer{bottom:calc(60px + env(safe-area-inset-
     c.shortB.hidden = !(canResize && detail === 'detailed'); c.longB.hidden = !(canResize && detail !== 'detailed');
     c.fb.root.hidden = c.isStatic;
     loadTips(c, question, current);
+    loadKit(c, data.answer || '', s && s.id || current, question, data.detail);
+    remember(c, question, data, s && s.id || current);
     c.tag.textContent = s.name + (c.isStatic ? ' · ' + c.staticTag : ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : ''));
   }
 
