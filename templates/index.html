@@ -298,6 +298,11 @@ html[data-fs="l"] .answer{font-size:16.5px}
 .srcwrap .sources{margin-top:10px}
 .tips{display:grid;gap:8px;margin-top:14px}
 .tip{border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:10px 12px}
+.razbor{margin-top:12px;border:1px solid rgba(128,128,128,.35);border-radius:14px;padding:10px 12px}
+.razbor summary{font-weight:700;cursor:pointer;min-height:32px}
+.rz-row{padding:10px 0;border-bottom:1px solid rgba(128,128,128,.25);line-height:1.45}
+.rz-if{font-weight:600}
+.razbor button{min-height:40px}
 .tip-when,.tip-ref{font-size:12px;color:var(--muted)}
 .tip-say{margin:4px 0;font-weight:600;line-height:1.4}
 .divider{display:flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
@@ -475,6 +480,30 @@ html:root body .askbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 html:root body .askbox span{flex:1 0 100%;font-weight:700}
 html:root body .askbox button{min-height:40px}
 </style>
+<style>
+/* стартовый экран */
+html:root body .empty :is(h2,.home-sub){text-align:center}
+html:root body.home .thread{min-height:calc(100vh - 180px);min-height:calc(100dvh - 180px)}
+html:root body.home :is(#structLabel,#structBtn,#structInfo){display:none}
+html:root body.home .chat-head:has(#quick[hidden]){display:none}
+html:root body .empty{padding:28px 4px 12px}
+html:root body .empty h2{font-size:28px;margin:0 0 8px}
+.home-sub{color:var(--muted)}
+.home-sub b{color:var(--text)}
+.home-factions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:22px 0 28px}
+.home-fac{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.3);background:var(--panel);color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.home-fac .pip{width:9px;height:9px;border-radius:50%;background:var(--c-fill);box-shadow:0 0 0 1px rgba(128,128,128,.6)}
+.home-fac small{font-size:10px;color:var(--muted)}
+.home-fac[aria-checked="true"]{border-color:var(--c-fill);box-shadow:inset 0 0 0 1px var(--c-fill)}
+.home-recent{text-align:left;min-width:0}
+.home-head{display:flex;justify-content:space-between;align-items:center;color:var(--text);margin-bottom:8px}
+.home-list{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.home-list.all{display:grid;overflow:visible}
+.home-card{flex:0 0 72%;max-width:320px;min-width:0;display:grid;gap:4px;text-align:left;padding:14px;border-radius:18px;border:1px solid rgba(128,128,128,.3);background:var(--panel);color:var(--text);font:inherit;cursor:pointer;scroll-snap-align:start}
+.home-list.all .home-card{max-width:none}
+.home-card b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-card span{font-size:12px;color:var(--muted)}
+</style>
 </head>
 <body>
 <div class="shell">
@@ -506,9 +535,13 @@ html:root body .askbox button{min-height:40px}
 
     <div class="thread" id="thread" aria-live="polite">
       <div class="empty" id="empty">
-        <svg class="logo big" viewBox="0 0 64 64" aria-hidden="true"><path class="hex" d="M32 4 56 18v28L32 60 8 46V18z"/><path class="core" d="M32 13 48 22.5v19L32 51 16 41.5v-19z"/><path class="b" d="M25 19v26M25 19h9.5a6.5 6.5 0 0 1 0 13H25m0 0h11a6.5 6.5 0 0 1 0 13H25"/></svg>
-        <h2>Спросите про закон</h2>
-        <p>Опишите ситуацию обычными словами, можно на сленге. Ответ строится только по документам сервера.</p>
+        <h2>Чем могу помочь?</h2>
+        <p class="home-sub">Отвечает по законам <b>Blaine</b></p>
+        <div class="home-factions" id="homeFactions" role="radiogroup" aria-label="Выберите фракцию"></div>
+        <div class="home-recent" id="homeRecent" hidden>
+          <div class="home-head"><b>Недавние диалоги</b><button type="button" id="homeAll" class="linkbtn">Все диалоги</button></div>
+          <div class="home-list" id="homeList"></div>
+        </div>
       </div>
     </div>
 
@@ -722,6 +755,7 @@ html:root body .askbox button{min-height:40px}
       b.addEventListener('click', () => select(s.id));
       box.appendChild(b);
     });
+    if (typeof msgCount !== 'undefined') renderHome();
   }
 
   function applyAccent(s){
@@ -750,7 +784,7 @@ html:root body .askbox button{min-height:40px}
     if (current !== id) { if (msgCount) threadEl.appendChild(el('div', 'divider', 'Структура: ' + (byId(id) ? byId(id).name : id) + ' · новый контекст')); resetDialog(); }
     current = id; store.set('lex_structure', id);
     document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-checked', String(c.dataset.id === id)));
-    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); quickExpanded = false; renderQuick(); loadCheats();
+    applyAccent(byId(id)); updateInfo(); updateStructBtn(); setOpen(false); renderHome(); quickExpanded = false; renderQuick(); loadCheats();
     $('hint').textContent = HINT_TEXT; $('hint').classList.remove('warn');
   }
 
@@ -763,15 +797,75 @@ html:root body .askbox button{min-height:40px}
   let showUnd = store.get('bcore_und') !== 'off';  // показывать «Понял так»
 
   function resetDialog(){ history = []; }
+  // ---------- стартовый экран: фракции и недавние диалоги ----------
+  var DLG_KEY = 'bcore_dialogs', dialogId = null, dialogAll = false;
+  function loadDialogs(){ try { const v = JSON.parse(localStorage.getItem(DLG_KEY) || '[]'); return Array.isArray(v) ? v.filter(d => d && d.items && d.items.length) : []; } catch (_) { return []; } }
+  function saveDialog(question, data, sid){
+    const list = loadDialogs();
+    let d = list.find(x => x.id === dialogId && x.sid === sid);
+    if (!d) { dialogId = Date.now(); d = {id: dialogId, sid, title: question.slice(0, 80), items: []}; }
+    else list.splice(list.indexOf(d), 1);
+    const old = d.items.findIndex(x => x.q === question);   // «Короче/Подробнее» заменяет ответ, а не добавляет
+    if (old >= 0) d.items[old] = {q: question, data}; else d.items.push({q: question, data});
+    d.items = d.items.slice(-10); d.at = Date.now(); list.unshift(d);
+    for (let keep = 15; keep > 0; keep--) {   // память браузера ограничена: при нехватке убираем самые старые
+      try { localStorage.setItem(DLG_KEY, JSON.stringify(list.slice(0, keep))); break; } catch (_) {}
+    }
+  }
+  function ago(at){
+    const m = Math.floor((Date.now() - at) / 60000);
+    if (m < 1) return 'только что';
+    if (m < 60) return m + ' мин назад';
+    if (m < 1440) return Math.floor(m / 60) + ' ч назад';
+    return Math.floor(m / 1440) + ' дн. назад';
+  }
+  function openDialog(d){
+    if (busy || !byId(d.sid) || (allowed && !allowed.includes(d.sid))) return;
+    clearThread(); select(d.sid); dialogId = d.id;
+    d.items.forEach(r => {
+      const bot = addBot(addUser(r.q)); fillBot(bot, r.data, r.q, byId(d.sid));
+      const entry = {q: r.q.slice(0, 500), a: String(r.data.answer || '').slice(0, 600), s: r.q.slice(0, 600)};
+      bot._.entry = entry; pushHistory(entry);
+    });
+  }
+  function renderHome(){
+    const box = $('homeFactions'); if (!box) return;
+    document.body.classList.toggle('home', !msgCount);
+    box.replaceChildren();
+    STRUCTURES.filter(s => !allowed || allowed.includes(s.id)).forEach(s => {
+      const b = el('button', 'home-fac'); b.type = 'button';
+      b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(s.id === current));
+      b.style.setProperty('--c-fill', s.blackFill ? '#f2f3f6' : s.fill);
+      b.append(el('span', 'pip'), el('span', '', s.name));
+      if (isSoon(s.id)) b.appendChild(el('small', '', 'скоро'));
+      b.addEventListener('click', () => { select(s.id); renderHome(); });
+      box.appendChild(b);
+    });
+    const list = loadDialogs().filter(d => byId(d.sid) && (!allowed || allowed.includes(d.sid)));
+    $('homeRecent').hidden = !list.length;
+    $('homeList').className = 'home-list' + (dialogAll ? ' all' : '');
+    $('homeAll').textContent = dialogAll ? 'Свернуть' : 'Все диалоги';
+    $('homeAll').hidden = list.length < 2;
+    $('homeList').replaceChildren();
+    (dialogAll ? list : list.slice(0, 5)).forEach(d => {
+      const b = el('button', 'home-card'); b.type = 'button';
+      b.append(el('b', '', d.title), el('span', '', byId(d.sid).name + ' · ' + ago(d.at)));
+      b.addEventListener('click', () => openDialog(d));
+      $('homeList').appendChild(b);
+    });
+  }
+  $('homeAll').addEventListener('click', () => { dialogAll = !dialogAll; renderHome(); });
+
   function syncChat(){
     $('empty').hidden = msgCount > 0;
+    renderHome();
     $('newDialog').hidden = msgCount === 0;
     renderQuick();
   }
   function clearThread(){
     saved.length = 0; try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
     threadEl.querySelectorAll('.msg, .divider').forEach(n => n.remove());
-    msgCount = 0; history = []; $('question').placeholder = DEFAULT_PH; syncChat();
+    dialogId = null; msgCount = 0; history = []; $('question').placeholder = DEFAULT_PH; syncChat();
   }
   $('newDialog').addEventListener('click', () => { clearThread(); $('question').value = ''; autosize(); $('question').focus(); });
   function autosize(){ const q = $('question'); q.style.height = 'auto'; q.style.height = Math.min(q.scrollHeight + 2, 200) + 'px'; }
@@ -889,7 +983,9 @@ html:root body .askbox button{min-height:40px}
     }
     parent.appendChild(document.createTextNode(text.slice(last)));
   }
+  const NEXT_RE = /\n?[ \t*]*Дальше:[^\n]*\s*$/;   // строка с вероятными следующими вопросами
   function setAnswer(box, text, sources){
+    text = String(text).replace(NEXT_RE, '');
     box.textContent = '';
     answerRefs = {};
     const list = Array.isArray(sources) ? sources : [];
@@ -914,7 +1010,7 @@ html:root body .askbox button{min-height:40px}
   window.__partRange = partRange;
   function buildCopyText(reply, sources){
     if (!reply) return '';
-    const lines = [reply.answer.replace(/\*\*/g, '').trim()];
+    const lines = [reply.answer.replace(NEXT_RE, '').replace(/\*\*/g, '').trim()];
     const refs = [];
     (sources || []).forEach(src => {
       const ref = [src.document || src.title, src.article ? 'ст. ' + src.article : ''].filter(Boolean).join(', ');
@@ -1165,6 +1261,13 @@ html:root body .askbox button{min-height:40px}
       if (!r.ok || c.kitFor !== answer) return;
       const k = await r.json();
       c.kit.replaceChildren();
+      const tail = (String(answer).match(NEXT_RE) || [''])[0].replace(/^[\s*]*Дальше:/, '');
+      const next = tail.split('|').map(t => t.replace(/[*«»"]/g, '').trim()).filter(t => t.length > 3 && t.length < 90).slice(0, 3);
+      if (next.length) {
+        const more = el('div', 'askbox');
+        next.forEach(t => { const b = btn(t + ' ↑'); b.addEventListener('click', () => { $('question').value = t; $('askForm').requestSubmit(); }); more.appendChild(b); });
+        c.kit.appendChild(more); k.ask = null;
+      }
       if (k.warning) c.kit.appendChild(el('div', 'warn-sense', '⚠ ' + k.warning));
       (k.quotes || []).forEach(item => {
         const full = el('details', 'quote'), sum = el('summary');
@@ -1180,6 +1283,19 @@ html:root body .askbox button{min-height:40px}
           box.appendChild(b);
         });
         c.kit.appendChild(box);
+      }
+      if (k.razbor && k.razbor.steps) {
+        const rz = el('details', 'razbor'); rz.appendChild(el('summary', '', '✔ Проверьте условия: ' + k.razbor.title));
+        k.razbor.steps.forEach(s => {
+          const row = el('div', 'rz-row');
+          row.append(el('div', 'rz-if', 'Если ' + s.if.charAt(0).toLowerCase() + s.if.slice(1)),
+                     el('div', '', '→ ' + s.then), el('div', 'tip-ref', s.ref + ' · «' + s.line + '»'));
+          rz.appendChild(row);
+        });
+        const say = btn('Копировать фразу');
+        say.addEventListener('click', async () => { say.textContent = (await copyText(k.razbor.say)) ? 'Скопировано ✓' : 'Не удалось'; });
+        rz.append(el('div', 'tip-say', 'Скажи (если условие выполнено): ' + k.razbor.say), say);
+        c.kit.appendChild(rz);
       }
       if (!k.cheat) return;
       const cheat = el('div', 'cheat'); cheat.appendChild(el('b', '', k.cheat[0]));
@@ -1234,6 +1350,7 @@ html:root body .askbox button{min-height:40px}
     loadTips(c, question, current);
     loadKit(c, data.answer || '', s && s.id || current, question, data.detail);
     remember(c, question, data, s && s.id || current);
+    saveDialog(question, data, s && s.id || current);
     c.tag.textContent = s.name + (c.isStatic ? ' · ' + c.staticTag : ' · ' + (data.effective_mode || mode).toUpperCase() + (data.logic ? ' · ЛОГИКА' : '') + (data.cached ? ' · КЭШ' : ''));
   }
 
