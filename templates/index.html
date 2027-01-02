@@ -503,6 +503,11 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
 .home-list.all .home-card{max-width:none}
 .home-card b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-card span{font-size:12px;color:var(--muted)}
+/* поле ввода: подсветка всей панели, а не рамка, налезающая на кнопку структуры */
+html:root body .composer .question:is(:focus,:focus-visible){outline:none;border:0;box-shadow:none}
+html:root body .composer:focus-within{border-color:var(--accent)}
+html:root body .composer .hint-row{margin-top:6px}
+html:root body .composer .submit .spinner{margin:0}
 </style>
 </head>
 <body>
@@ -887,7 +892,7 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
     if (!main && !inf) { box.hidden = true; return; }
     box.className = 'verify ' + (main ? v.status : 'inference');
     if (main) { const row = el('div', 'vrow'); row.appendChild(el('span', 'vi', VERIFY_ICON[v.status])); row.appendChild(el('span', '', v.label)); box.appendChild(row); }
-    if (inf) { const row = el('div', 'vrow'); row.appendChild(el('span', 'vi inf', '💡')); row.appendChild(el('span', '', 'Это вывод из норм, а не прямая цитата статьи. Проверьте источники ниже.')); box.appendChild(row); }
+    if (inf) { const row = el('div', 'vrow'); row.appendChild(el('span', 'vi inf', '💡')); row.appendChild(el('span', '', 'Вывод из норм, не цитата.')); box.appendChild(row); }
     box.hidden = false;
   }
 
@@ -983,7 +988,8 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
     }
     parent.appendChild(document.createTextNode(text.slice(last)));
   }
-  const NEXT_RE = /\n?[ \t*]*Дальше:[^\n]*\s*$/;   // строка с вероятными следующими вопросами
+  // строка с кнопками: «КНОПКИ: а | б»; после неё сервер может дописать свои пометки
+  const NEXT_RE = /^[ \t*]*(?:КНОПКИ|Дальше):[ \t*]*\n?([^\n]*\|[^\n]*)(?:\n|$)/m;
   function setAnswer(box, text, sources){
     text = String(text).replace(NEXT_RE, '');
     box.textContent = '';
@@ -1148,9 +1154,10 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
   // ---------- сообщения чата ----------
   function histForRequest(){
     if (!ctxOn) return [];
-    return history.slice(-3).map(t => ({q: String(t.q).slice(0, 500), a: String(t.a || '').slice(0, 800), s: String(t.s || '').slice(0, 600)}));
+    const older = history.slice(0, -3).concat(history.slice(-3, -2)).map(t => t.q).join(' / ');
+    return history.slice(-3).map((t, i) => ({q: String(i === 0 && history.length > 3 ? 'Ранее: ' + older.slice(-420) : t.q).slice(0, 500), a: String(t.a || '').slice(0, 800), s: String(t.s || '').slice(0, 600)}));
   }
-  function pushHistory(entry){ history.push(entry); history = history.slice(-3); }
+  function pushHistory(entry){ history.push(entry); history = history.slice(-8); }
   function btn(label, cls){ const b = el('button', cls || 'fb-btn', label); b.type = 'button'; return b; }
   function needStructure(){
     $('hint').textContent = 'Сначала выберите структуру'; $('hint').classList.add('warn');
@@ -1159,7 +1166,7 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
   }
   function setBusy(b){
     busy = b; const sb = $('submitBtn'); sb.disabled = b;
-    if (b) sb.innerHTML = '<span class="spinner"></span>Поиск…'; else sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+    if (b) sb.innerHTML = '<span class="spinner" aria-hidden="true"></span>'; else sb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   }
   function addUser(text){
     const m = el('div', 'msg user'); m.appendChild(el('div', 'bubble', text));
@@ -1261,7 +1268,7 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
       if (!r.ok || c.kitFor !== answer) return;
       const k = await r.json();
       c.kit.replaceChildren();
-      const tail = (String(answer).match(NEXT_RE) || [''])[0].replace(/^[\s*]*Дальше:/, '');
+      const tail = (String(answer).match(NEXT_RE) || ['', ''])[1];
       const next = tail.split('|').map(t => t.replace(/[*«»"]/g, '').trim()).filter(t => t.length > 3 && t.length < 90).slice(0, 3);
       if (next.length) {
         const more = el('div', 'askbox');
@@ -1377,7 +1384,7 @@ html:root body .empty h2{font-size:28px;margin:0 0 8px}
       if (!response.ok) throw new Error(data.detail || 'Не удалось выполнить запрос.');
       fillBot(bot, data, question, s);
       const und = data.understanding || {};
-      const entry = {q: question.slice(0, 500), a: (data.answer || '').slice(0, 600), s: String(und.standalone || question).slice(0, 600)};
+      const entry = {q: question.slice(0, 500), a: data.ai_error ? '' : (data.answer || '').replace(NEXT_RE, '').slice(0, 600), s: String(und.standalone || question).slice(0, 600)};
       if (c.entry) Object.assign(c.entry, entry); else { c.entry = entry; pushHistory(entry); }
       (c.user || bot).scrollIntoView({behavior: 'smooth', block: 'start'});
       loadMe().then(updateInfo);
