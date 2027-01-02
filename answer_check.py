@@ -336,5 +336,5 @@ def warning_text(result: dict[str, Any] | None) -> str:
         if extra:
             lines.append("⚠ Не найдено в тексте источников: " + "; ".join(extra[:5]) + ". Проверьте эти данные по закону.")
     if result.get("inference") == "unmarked":
-        lines.append("ℹ Ответ собран из нескольких норм, это вывод, а не прямая цитата одной статьи. Сверьтесь с источниками ниже.")
+        lines.append("ℹ Вывод из норм, не цитата.")
     return "\n".join(lines)

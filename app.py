@@ -3919,6 +3919,8 @@ RAZBOR_SLANG = (
     (r"(?<!\w)(?:чел|тип|мужик|парень|пацан)(?!\w)", "человек"),
     (r"(?<!\w)ствол", "оружие пистолет"),
     (r"шокер|тайзер", "тазер электрошок"),
+    (r"шмальн|шмаля|пальнуть|пальну", "стрелять огонь"),
+    (r"газанул|по газам|газу дал", "убежал уехал машина"),
     (r"защитник", "адвокат"),
 )
 # Разделы, названия законов для подсказки.
@@ -5570,7 +5572,11 @@ async def api_ask(payload: AskRequest, request: Request):
             if lines_out:
                 answer += "\n\nБлизкие нормы из базы (прямого ответа они не дают, проверьте по источникам ниже):\n" + "\n".join(lines_out)
     if not answer:
-        if results:
+        fallback_view = razbor_view(question) if not article_request else {}
+        if fallback_view:
+            answer = "⚠ ИИ временно недоступен. Вот готовые условия по вашей ситуации:\n" + "\n".join(
+                f"• {st['if']}: {st['then']} ({st['ref']})" for st in fallback_view["steps"])
+        elif results:
             answer = format_article_answer(
                 results[0], article_request,
                 note="⚠ ИИ временно недоступен. Показываю найденную статью из базы.",
@@ -6068,7 +6074,11 @@ def groq_answer(
         except (OSError, ValueError, AttributeError):
             partner, simple = "", SIMPLE_RULE_BUILTIN
         if partner:
-            format_rules = format_rules if logic else ""
+            format_rules = (
+                "ОПОРА ТОЛЬКО НА ИСТОЧНИКИ. Номера статей, сроки и суммы бери только из текстов ниже. "
+                "Полномочия и наказания бери из нормы целиком, со всеми условиями. Для оружия и силы сначала смотри "
+                "закон структуры пользователя, затем ПК. Если прямой нормы нет, скажи это одной фразой. "
+                "Чего нет в источниках, не придумывай. ")
             objectivity_rules = length_rules = ""
             style_rules = simple + partner
     system_prompt = (
@@ -6130,12 +6140,13 @@ def groq_answer(
         if time.monotonic() - started > GROQ_TIMEOUT_SECONDS * 1.5:
             break
         # Модель недоступна аккаунту или параметры отклонены: один раз пробуем быструю модель.
-        if status in (400, 404) and payload.get("model") != GROQ_FAST_MODEL:
+        # 413/429: лимит у каждой модели свой, поэтому вторая модель часто ещё свободна.
+        if status in (400, 404, 413, 429) and payload.get("model") != GROQ_FAST_MODEL:
             _apply_model(payload, GROQ_FAST_MODEL)
             continue
         # Временные сбои: одна повторная попытка.
-        if status in (0, 429, 500, 502, 503, 504) and attempt == 0:
-            time.sleep(0.8)
+        if status in (0, 429, 500, 502, 503, 504) and attempt < 2:
+            time.sleep(2.5 if status == 429 else 0.8)
             continue
         break
     return None, last_error
