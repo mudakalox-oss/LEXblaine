@@ -911,6 +911,9 @@ def run_golden() -> dict[str, Any]:
     for problem in check_phrases():
         failed.append({"q": "[подсказка] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
     total += matrix_size()
+    razbor_problems = check_razbor()
+    total += sum(len(r["steps"]) for r in load_razbor())
+    failed.extend(razbor_problems)
     for problem in check_matrix():
         failed.append({"q": "[матрица] " + problem["id"], "expect": ["текст базы"], "got": [problem["problem"]]})
     return {"total": total, "passed": total - len(failed), "failed": failed,
@@ -1312,11 +1315,19 @@ def clarify_options(question: str) -> dict[str, Any]:
     try:
         rules = json.loads((DATA_DIR / "clarify.json").read_text(encoding="utf-8"))
         text = norm(question)
-        for rule in rules:
+        asked = len(re.findall(r"(?<!\w)а если(?!\w)", text))
+        for rule in (rules if asked < 2 else []):   # не больше двух уточнений подряд
             if re.search(rule["match"], text) and not re.search(rule["unless"], text):
                 return {"question": rule["question"], "options": rule["options"]}
     except (OSError, ValueError, KeyError, TypeError, re.error):
         pass
+    # Своего правила нет: предлагаем выбрать условие из подходящего разбора (один раз).
+    if not re.search(r"(?<!\w)а если(?!\w)", norm(question)):
+        for card in razbor_cards(question, limit=2):
+            rule = next((r for r in load_razbor() if "razbor_" + r["id"] == card["id"]), None)
+            if rule and len(rule["steps"]) >= 2:
+                return {"question": "Что ближе к вашему случаю?",
+                        "options": [[st["if"], "а если " + st["if"][0].lower() + st["if"][1:] + "?"] for st in rule["steps"][:3]]}
     return {}
 
 
@@ -1413,6 +1424,7 @@ def run_logic_tests() -> dict[str, Any]:
             boost = {d: STRUCTURE_BOOST for d in (structure_boost_docs(standalone, structure_obj) or ())}
             found, _req = search_chunks(standalone, chunks, limit=10, allowed_docs=allowed, boost_docs=boost or None)
             cards = select_cards(standalone, structure_id=str((structure_obj or {}).get("id") or "")) if load_knowledge() else None
+            cards = list(cards or []) + razbor_cards(standalone)
             found = add_power_context(standalone, chunks, found, allowed, structure_obj, 10, cards, wide=True)
             found = add_mentioned_structures(standalone, chunks, found, structure_obj)[0]
             found, matrix_note = matrix_context(standalone, chunks, found, str((structure_obj or {}).get("id") or ""))
@@ -3883,6 +3895,117 @@ def _keyword_hit(tokens: list[str], keyword: str) -> bool:
     return bool(parts) and all(any(_token_matches(token, part) for token in tokens) for part in parts)
 
 
+RAZBOR_FILE = DATA_DIR / "razbor.json"
+_RAZBOR_DOCS = {"pk": "ПК", "koap": "КоАП", "yk": "УК", "dk": "ДК", "zakon_o_lspd": "Закон о LSPD",
+                "zakon_o_lssd": "Закон о LSSD", "zakon_o_ng": "Закон о Нацгвардии", "zakon_neprikos": "Закон о неприкосновенности"}
+# Сколько знаков статьи получает ИИ в режиме рассуждения: короче выдержка — больше норм помещается.
+REASONING_EXCERPT = int(os.getenv("CODEX_REASONING_EXCERPT", "1500") or 1500)
+
+
+RAZBOR_SLANG = (
+    (r"(?<!\w)коп(?:а|ы|у|ом|ов)?(?!\w)", "полицейский сотрудник"),
+    (r"(?<!\w)(?:тачк|тачил|корыт)", "машина"),
+    (r"(?<!\w)(?:водил[аы]|шофер)", "водитель"),
+    (r"(?<!\w)(?:бухой|бухая|в хлам|под кайфом)", "пьян"),
+    (r"под наркотой|обдолбан", "наркотик"),
+    (r"дал деру|рванул|смылся|драпает", "убежал"),
+    (r"повяза|приняли|скрутили|замел", "задержали задержание"),
+    (r"шмон", "обыск досмотр"),
+    (r"(?<!\w)хат[уае](?!\w)", "дом квартира"),
+    (r"без бумажки|без бумаги", "без ордера"),
+    (r"(?<!\w)ксив", "документ удостоверение"),
+    (r"(?<!\w)звезд", "розыск боло"),
+    (r"бабки|бабло", "деньги"),
+    (r"(?<!\w)(?:чел|тип|мужик|парень|пацан)(?!\w)", "человек"),
+    (r"(?<!\w)ствол", "оружие пистолет"),
+    (r"шокер|тайзер", "тазер электрошок"),
+    (r"защитник", "адвокат"),
+)
+# Разделы, названия законов для подсказки.
+_RAZBOR_MORE = {"zakon_oryjie": "Закон об оружии", "mitingi": "Закон о собраниях", "ordera": "Закон об ордерах",
+                "zakon_ob_advokature": "Закон об адвокатуре", "tyurmy": "Закон о тюрьмах", "smi": "Закон о СМИ",
+                "tk": "ТК", "zakon_o_prokuror": "Закон о прокуратуре", "zakon_o_fib": "Закон о ФРБ"}
+
+
+def load_razbor() -> list[dict[str, Any]]:
+    """Разборы «если → то» из data/razbor.json. Нет файла или он испорчен — работаем без них."""
+    try:
+        rules = json.loads(RAZBOR_FILE.read_text(encoding="utf-8"))
+        return [r for r in rules if r.get("id") and r.get("match") and r.get("steps")]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def razbor_cards(question: str, limit: int = 2, ids: list[str] | None = None) -> list[dict[str, Any]]:
+    """Подходящие разборы в виде карточек: их статьи попадают в источники, условия — в подсказку ИИ."""
+    text = norm(question)
+    # сленг не заменяет слова вопроса, а дописывается рядом — чтобы шаблоны разборов его узнали
+    text += "".join(" " + canon for rx, canon in RAZBOR_SLANG if re.search(rx, text))
+    found = []
+    for rule in load_razbor():
+        try:
+            hits = [re.search(rx, text) for rx in rule["match"]]
+        except re.error:
+            continue
+        if all(hits):
+            found.append(((len(hits), sum(len(h.group(0)) for h in hits)), rule))
+    # смысловые группы слов: вопрос другими словами тоже находит разбор (data/razbor_words.json)
+    try:
+        words_map = json.loads((DATA_DIR / "razbor_words.json").read_text(encoding="utf-8"))
+        has = {name for name, rx in words_map["concepts"].items() if re.search(rx, text)} if len(words(question)) >= 4 else set()
+        known = {rule["id"] for _score, rule in found}
+        for rule in load_razbor():
+            sizes = [len(need) for need in words_map["rules"].get(rule["id"], []) if set(need) <= has]
+            if sizes and rule["id"] not in known:
+                found.append(((max(sizes), 0), rule))
+    except (OSError, ValueError, KeyError, TypeError, re.error):
+        pass
+    found.sort(key=lambda pair: pair[0], reverse=True)
+    # выбор аналитика запроса (по смыслу) идёт первым, шаблоны добирают остальное
+    by_id = {"razbor_" + r["id"]: r for r in load_razbor()}
+    chosen = [by_id[i] for i in (ids or []) if i in by_id]
+    chosen += [rule for _score, rule in found if rule not in chosen]
+    cards = []
+    for rule in chosen[:limit]:
+        steps = "; ".join(
+            f"если {st['if']} → {st['then']} ({_RAZBOR_DOCS.get(st['doc'], _RAZBOR_MORE.get(st['doc'], st['doc']))} ст. {st['article']})"
+            for st in rule["steps"])
+        howto = (f"РАЗБОР ПО УСЛОВИЯМ. Сверь факты вопроса с каждым условием, применяй только подходящие, "
+                 f"неизвестный факт назови прямо. {steps}. Если условие выполнено, можно добавить строку "
+                 f"Можно сказать: {rule['say']}")
+        cards.append({"id": "razbor_" + rule["id"], "title": rule["title"], "howto": howto, "keywords": [],
+                      "basis": [{"doc": st["doc"], "article": st["article"]} for st in rule["steps"]]})
+    return cards
+
+
+def razbor_view(question: str) -> dict[str, Any]:
+    """Блок «Проверьте условия» под ответом: готовые условия со статьями, без ИИ."""
+    cards = razbor_cards(question, limit=1)
+    rule = next((r for r in load_razbor() if cards and "razbor_" + r["id"] == cards[0]["id"]), None)
+    if not rule:
+        return {}
+    docs = {**_RAZBOR_DOCS, **_RAZBOR_MORE}
+    return {"title": rule["title"], "say": rule["say"], "steps": [
+        {"if": st["if"], "then": st["then"], "ref": f"{docs.get(st['doc'], st['doc'])} ст. {st['article']}",
+         "line": st["quote"]} for st in rule["steps"]]}
+
+
+def check_razbor() -> list[dict[str, str]]:
+    """Каждое условие разбора должно опираться на фрагмент, который реально есть в статье."""
+    index: dict[tuple[str, str], str] = {}
+    for chunk in all_chunks(load_db()):
+        if not chunk.get("mention_only"):
+            key = (str(chunk.get("doc_id")), str(chunk.get("article")))
+            index[key] = index.get(key, "") + " " + str(chunk.get("text") or "")
+    squash = lambda value: re.sub(r"\s+", " ", norm(value))
+    problems = []
+    for rule in load_razbor():
+        for st in rule["steps"]:
+            if squash(st.get("quote", "")) not in squash(index.get((st.get("doc"), str(st.get("article"))), "")):
+                problems.append({"q": f"разбор {rule['id']}", "why": f"нет фрагмента в {st.get('doc')} ст. {st.get('article')}"})
+    return problems
+
+
 def select_cards(text: str, planner_ids: list[str] | None = None, limit: int = 2, structure_id: str = "") -> list[dict[str, Any]]:
     """Карточки для вопроса. Если их выбрал аналитик запроса, берём только их; иначе подбираем по ключевым словам."""
     cards = load_knowledge()
@@ -3944,7 +4067,10 @@ def heuristic_standalone(question: str, history: list[dict[str, str]]) -> str:
     q_norm = norm(question)
     continues = bool(re.match(r"^(?:а|и|если|тогда|ну|то есть|значит|ещё|еще)\b", q_norm))
     asks_next = bool(re.match(r"^(?:можно ли|нужно ли|надо ли|обязан ли|вправе ли|имеет ли|что делать|что ему|что мне|какой срок|какое наказание|сколько дадут|за что)\b", q_norm))
-    if (n_words <= 10 and FOLLOWUP_RE.search(q_norm)) or n_words <= 3 or (n_words <= 14 and continues) or (n_words <= 8 and asks_next):
+    # «Да, три раза кричал…», «догнал и вытащил его»: речь о той же ситуации
+    same_case = n_words <= 25 and bool(re.match(r"^(?:да|нет|догнал|пока)\b", q_norm)
+                                       or re.search(r"(?<!\w)(?:он|его|ему|она|ей)(?!\w)", q_norm))
+    if same_case or (n_words <= 10 and FOLLOWUP_RE.search(q_norm)) or n_words <= 3 or (n_words <= 14 and continues) or (n_words <= 8 and asks_next):
         # Чат: берём уже собранную «ситуацию» прошлых реплик (s), а не только прошлый вопрос.
         base = (history[-1].get("s") or history[-1]["q"]).strip()
         return f"{base[-420:]} {question}".strip()
@@ -5022,6 +5148,7 @@ async def api_kit(request: Request):
     question, answer = str(body.get("question") or "")[:500], str(body.get("answer") or "")[:3000]
     result = detention_kit(answer, structure)
     result["ask"] = clarify_options(question)
+    result["razbor"] = razbor_view(question)
     result["warning"] = sense_warning(question, answer, structure)
     result["quotes"] = cited_quotes(question, answer) if body.get("detail") == "detailed" else []
     return result
@@ -5188,7 +5315,8 @@ async def api_ask(payload: AskRequest, request: Request):
     power_question = is_power_question(search_question) and not article_hint
     advice_question = is_advice_question(search_question) and not article_hint
     cite_question = is_cite_question(search_question) and not article_hint and not advice_question
-    logic_question = is_logic_question(search_question) and not article_hint and not cite_question
+    logic_question = (is_logic_question(search_question) or (len(words(search_question)) >= 7 and bool(razbor_cards(search_question)))) \
+        and not article_hint and not cite_question
     steps_question = is_steps_question(search_question) and not article_hint and not cite_question and not advice_question
     if advice_question or cite_question or logic_question or steps_question:
         result_limit = 10   # варианты, перечни норм и логика ситуации складываются из нескольких статей: окно поиска шире
@@ -5211,6 +5339,8 @@ async def api_ask(payload: AskRequest, request: Request):
             if law.get("doc_id") and (allowed_docs is None or str(law["doc_id"]).lower() in allowed_docs)
         }
         card_titles = {card["id"]: card["title"] for card in load_knowledge()}
+        if logic_question and os.getenv("CODEX_RAZBOR_PLANNER", "1") == "1":
+            card_titles.update({"razbor_" + r["id"]: r["title"] for r in load_razbor()})
         plan = await asyncio.to_thread(plan_question_llm, question, structure_name, doc_names, card_titles, history)
         plan_ms = int((time.perf_counter() - plan_started) * 1000)
         record_timing("planner", time.perf_counter() - plan_started)
@@ -5300,6 +5430,10 @@ async def api_ask(payload: AskRequest, request: Request):
                 for card in select_cards(part, None, structure_id=_sid):
                     if card["id"] not in seen_cards and len(cards) < 4:
                         cards.append(card); seen_cards.add(card["id"])
+        if logic_question:
+            picked = razbor_cards(question, ids=(plan or {}).get("cards"))
+            picked += [c for c in razbor_cards(search_question) if c["id"] not in {p["id"] for p in picked}]
+            cards = list(cards or []) + picked[:2]
         results = add_power_context(search_question, chunks, results, allowed_docs, structure, result_limit, cards, wide=advice_question or cite_question or logic_question or steps_question)
     other_structures: list[str] = []
     if power_question and not article_request:
@@ -5800,7 +5934,7 @@ def groq_answer(
     total_chars = 0
     focus_terms = retrieval_terms(standalone or question)
     for source in sources[:(12 if (advice or cite or logic) else 8)]:
-        source_text = focus_excerpt(str(source.get("text", "")), focus_terms, 2500 if (mode == "deep" or reasoning) else 900)
+        source_text = focus_excerpt(str(source.get("text", "")), focus_terms, REASONING_EXCERPT if reasoning else (2500 if mode == "deep" else 900))
         title = str(source.get("heading") or source.get("title") or "Источник")
         document = str(source.get("document") or "")
         label = "УПОМИНАНИЕ, НЕ ТЕКСТ СТАТЬИ" if source.get("mention_only") else (
@@ -5926,6 +6060,17 @@ def groq_answer(
             "Объём: «Суть» 1–2 предложения, «Закон» одна строка, «Детали» 1–3 коротких предложения. Всего 40–90 слов. "
         )
 
+    style_rules = None
+    if detail != "detailed" and not advice and not cite and (logic or dialog):
+        try:
+            partner = str(json.loads(PROMPTS_FILE.read_text(encoding="utf-8")).get("partner") or "")
+            simple = str(json.loads(PROMPTS_FILE.read_text(encoding="utf-8")).get("simple") or SIMPLE_RULE_BUILTIN)
+        except (OSError, ValueError, AttributeError):
+            partner, simple = "", SIMPLE_RULE_BUILTIN
+        if partner:
+            format_rules = format_rules if logic else ""
+            objectivity_rules = length_rules = ""
+            style_rules = simple + partner
     system_prompt = (
         "Ты LEX Blaine, помощник по правилам и законодательству GTA5RP Blaine. "
         "Отвечай по-русски, деловым языком, без жаргона и оскорблений. "
@@ -5941,7 +6086,7 @@ def groq_answer(
         + (extra_rules if extra_rules else "")
         + QUOTE_RULES
         + format_rules + objectivity_rules + length_rules
-        + answer_style(question) + " " + simple_rule(detail)
+        + (style_rules if style_rules else answer_style(question) + " " + simple_rule(detail))
         + "Используй найденные источники как единственное подтверждение конкретных норм. "
         "Источников может быть несколько: выбери только подходящие вопросу, остальные не упоминай. "
         "Если источник помечен как упоминание, обсуждение или ссылка на статью, это не текст самой статьи; сообщи об этом и не выводи содержание нормы из одного упоминания. "
@@ -5968,7 +6113,7 @@ def groq_answer(
         ],
         "temperature": 0.1,
         # Лимит с запасом: у gpt-oss «рассуждения» тоже расходуют токены, при 180 ответ мог приходить пустым.
-        "max_tokens": 1400 if (detail == "detailed" or advice or cite or logic) else 700,
+        "max_tokens": 1400 if (detail == "detailed" or advice or cite or logic or style_rules) else 700,
     }
     _apply_model(payload, model or (GROQ_FAST_MODEL if mode == "fast" else GROQ_DEEP_MODEL))
 
